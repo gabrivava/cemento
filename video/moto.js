@@ -325,6 +325,13 @@ case 'blunt': return incastra(s, base, { yaw: -d * 90 }, -1, 54, h); case 'nb': 
     for (const q of f) { [q.tf, q.tr] = trucks(s, q.tav, ...q.tau); delete q.tau; }
     // le scarpe non attraversano mai la tavola: dove serve si scostano, con dolcezza prima e dopo
     for (const n_ of ['fr', 're']) for (let giro = 0; giro < 6; giro++) { const e = f.map((q) => dentro(q[n_], q, [q.tf, q.tr])); if (dettagli) dettagli(n_, giro, e); if (Math.max(...e) < .0015) break; const W = Math.max(1, Math.round(fps / 14)); f.forEach((q, i) => { let m = 0; for (let j = -W; j <= W; j++) if (e[i + j] > .0008) m = Math.max(m, e[i + j] * (.5 + .5 * Math.cos(PI * j / (W + 1)))); if (m) q[n_].p = add(q[n_].p, mul(qv(q[n_].q, [0, 1, 0]), m)); }); }
+    // il piede che scavalca il bordo passa di fianco alla tavola, non attraverso
+    for (const n_ of ['fr', 're']) for (let giro = 0; giro < 8; giro++) {
+      const e = f.map((q) => dentro(q[n_], q, [q.tf, q.tr])), male = e.map((x, i) => x > .006 ? i : -1).filter((i) => i >= 0); if (!male.length) break; const i0 = male[0], g = male.filter((i, j) => i - i0 <= j + 2); let best = null;
+      for (const d of [[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, .7, .7], [0, .7, -.7], [.7, .7, 0], [-.7, .7, 0], [0, -.7, .7], [0, -.7, -.7]]) { let m = 0; for (const i of g) { const q = f[i], w = qv(q.tav.q, d); let l = .005; while (l < .3 && dentro({ ...q[n_], p: add(q[n_].p, mul(w, l)) }, q, [q.tf, q.tr]) > .001) l += .005; m = Math.max(m, l); } if (!best || m < best[0]) best = [m, d]; }
+      const W = Math.max(2, Math.round(fps / 9)), [m, d] = best, i1 = g[g.length - 1]; f.forEach((q, i) => { const l = i < i0 ? i0 - i : i > i1 ? i - i1 : 0; if (l <= W) q[n_].p = add(q[n_].p, mul(qv(q.tav.q, d), m * (.5 + .5 * Math.cos(PI * l / (W + 1))))); });
+      if (dettagli) dettagli(n_, 'lato ' + d + ' ' + m.toFixed(3) + ' fot ' + i0 + '-' + i1, e);
+    }
     gambe(f, fps, P.F, s === 'V');
     return { k, s, specchio: !!specchio, fps, durata: d, fasi: P.F, f };
   }

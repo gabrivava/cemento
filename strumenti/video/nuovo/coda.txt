@@ -335,3 +335,16 @@ V v-720
 V v-720-varial
 V v-900
 V v-1080
+F sp-nocomply
+F sp-fastplant
+F sp-imposs
+V v-slash-f
+V v-slash-b
+V v-nocomply
+V v-texas
+V v-sweeper
+V v-fastplant
+V v-sweeper-disaster
+V v-fastplant-disaster
+V v-benihana
+V v-saranwrap

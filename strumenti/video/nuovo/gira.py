@@ -95,7 +95,19 @@ def main():
         def cav(j): verso(cam, tgt[j]); R_ = rot(cam); E_ = np.array(tuple(B(CV[j]) - cam.location)) @ R_; k_ = -E_[2] * math.tan(FV[j] / 2); return (E_[0] / k_, E_[1] / k_, R_) if E_[2] < -.05 else (9, 9, R_)
         # esce dall'alto o di lato: per tutto il trick si sceglie la via piu' corta
         pr = [cav(j) for j in range(n)]; serve = lambda a, b: sum(max(0, 1.05 - a_[a]) if b > 0 else max(0, 1.05 + a_[a]) for a_ in pr if max(abs(a_[0]), abs(a_[1])) < 1.05); asse_, verso_ = min(((1, 1), (0, 1), (0, -1)), key=lambda q_: serve(*q_) * (1 if q_[0] else 1.15 if sce == 'V' else 9))
-        for giro in range(12):
+        if 'slash' in k: # la curva larga: il lato da cui escono le gambe cambia durante il trick
+            VIE = ((1, 1), (0, 1), (0, -1)); C_ = np.array([[max(0, 1.05 - a_[a] * b) ** 2 if max(abs(a_[0]), abs(a_[1])) < 1.05 else 0 for a, b in VIE] for a_ in pr]); T_ = C_[0].copy(); da = []
+            for j in range(1, n): m_ = T_[:, None] + 3 * (1 - np.eye(3)); da.append(m_.argmin(0)); T_ = m_.min(0) + C_[j]
+            via = [int(T_.argmin())]
+            for q_ in reversed(da): via.append(int(q_[via[-1]]))
+            via = via[::-1]
+            for giro in range(16):
+                A_ = [cav(j) for j in range(n)]; dy = np.array([0 if max(abs(a_[0]), abs(a_[1])) > 1.04 else max(0, 1.05 - a_[VIE[v][0]] * VIE[v][1]) for a_, v in zip(A_, via)])
+                if dy.max() < .005: break
+                for w, (a, b) in enumerate(VIE):
+                    y_ = np.where(np.array(via) == w, dy, 0); d2 = liscia(np.array([y_[max(0, j - 3):j + 4].max() for j in range(n)])[:, None], 3)[:, 0]
+                    for j in range(n): v_ = A_[j][2][:, a] * b * d2[j] * dist[j] * math.tan(FV[j] / 2); tgt[j] -= np.array([v_[0], v_[2], -v_[1]])
+        for giro in range(0 if 'slash' in k else 12):
             dy = np.zeros(n); Rq = []
             for j in range(n): a_ = cav(j); Rq.append(a_[2][:, asse_]); dy[j] = 0 if max(abs(a_[0]), abs(a_[1])) > 1.04 else max(0, 1.05 - a_[asse_] * verso_)
             if dy.max() < .005: break
