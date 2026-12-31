@@ -7,7 +7,7 @@ App per imparare i trick di skate: albero dei trick, combo, sticker, sessioni, d
 Sono solo file statici, senza niente da compilare. Per vederla in locale: `python3 -m http.server`, poi apri `http://localhost:8000`.
 
 - `dati.js`: trick, albero, sticker, pezzi del garage
-- `app.js`: schermate, salvataggio, crew (per ora con skater finti)
+- `app.js`: schermate, salvataggio, crew
 - `app.css`: stile
 - `font/`: caratteri per la scritta sulla tavola, ognuno con la sua licenza
 - `supabase.js`: libreria di Supabase 2.121.0 (licenza MIT), caricata solo per gli account
