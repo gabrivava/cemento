@@ -294,3 +294,10 @@ h1,h2,h3,p{margin:0}
 @media(max-height:640px){.logoM{width:42px;height:42px}}
 .daqui{width:100%;justify-content:center;margin-top:6px;color:inherit}
 .numS{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:14px 8px 4px;text-align:center;font-size:14px;line-height:1.2}.numS b{display:block;font-size:42px}.sett_ .frase{padding-bottom:0}.modC code{font-size:14px;overflow-wrap:anywhere}
+
+.avvertenza .lk{display:inline;min-height:0;padding:0;font-size:inherit;color:inherit}
+.stanze{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0 6px}.stanze .card{margin:0;padding:13px 12px;text-decoration:none}.stanze strong{display:block;font-size:21px;line-height:1}.stanze span{display:block;margin-top:5px;font-size:14px;color:#d5d0c8}
+.piega_ summary,.regole summary{cursor:pointer;list-style:none}.piega_ summary::after,.regole summary::after{content:"+";float:right;font:800 26px/1 Archivo,sans-serif}.piega_[open] summary::after,.regole[open] summary::after{content:"–"}.piega_ summary::-webkit-details-marker,.regole summary::-webkit-details-marker{display:none}
+.regole{margin:10px 0 4px;padding:10px 0 2px;border-top:2px dashed #4a4641}.regole summary{min-height:32px;font-weight:700}.premioC{margin-top:8px;font-size:16px}
+.pezziB{margin:16px 0 4px!important}#app .banco h2.st:first-child{margin-top:4px}
+.pezziB .qui{background:#fff;color:#161412}

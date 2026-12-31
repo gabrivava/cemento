@@ -24,7 +24,7 @@ Le immagini `img/park-*.webp` nascono da un modello 3D: `strumenti/park` contien
 
 ## Modalità di prova
 
-Solo per chi modera, da Profilo: apre una copia in memoria, con una crew inventata, dove si può compilare tutto. Non salva e non manda niente. Non esiste più nessun accesso con nome e password finti.
+Solo per chi modera, da Profilo, Impostazioni: apre una copia in memoria, con una crew inventata, dove si può compilare tutto. Non salva e non manda niente. Non esiste più nessun accesso con nome e password finti.
 
 ## Foto degli spot del profilo finto
 
