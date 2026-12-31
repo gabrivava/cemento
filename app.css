@@ -133,3 +133,6 @@ nav a[aria-current]{background:var(--w);color:var(--k);font-weight:800}
 .codice{font:800 40px/1 Archivo,Arial,sans-serif;font-stretch:80%;letter-spacing:.06em;text-align:center;padding:14px 0;margin:8px 0 12px;border-radius:10px;background:var(--osso);user-select:all}
 .spunta{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px}.spunta input{width:26px;height:26px;margin:0;flex:none;accent-color:var(--k)}
 .testo h2{margin:20px 0 4px}.punto{position:absolute;top:8px;margin-left:26px;width:11px;height:11px;border-radius:50%;background:#F2762B}nav a{position:relative}
+.stadi{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;margin-top:10px}.stadi button{min-height:50px;padding:4px;border:2px solid var(--k);border-radius:8px;background:none;font-weight:700;font-size:15px;line-height:1.1}.stadi [data-d=provo][aria-pressed=true]{background:#6C97FF}.stadi [data-d=vicino][aria-pressed=true]{background:#F2762B}.stadi [data-a=spunta]{background:var(--k);color:#fff}
+.ok.vc{background:#F2762B;color:#161412}.ok.pr{background:#6C97FF;color:#161412}
+#premio>.b{flex:none}
