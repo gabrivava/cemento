@@ -258,14 +258,12 @@ V v-kick-smith-shove
 V v-kick-feeble-kick
 V v-tailslide-bigspin
 V v-tre-axle-revert
-V v-tre-disaster
 V v-kick-nb
 V v-kick-smith-kick
 V v-nbslide-b
 V v-kick-tailslide-shove
 V v-kick-blunt-shove
 V v-kick-blunt-kick
-V v-tre-disaster-revert
 V v-kick-tailslide-kick
 V v-blunt-tre
 V v-5050-tre
