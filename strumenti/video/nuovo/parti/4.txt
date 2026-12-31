@@ -26,7 +26,7 @@ V v-fscab
 V v-kick-lipslide
 V v-smith-kick
 V v-tailslidef-kick
-V v-varial-disaster
+V v-bigflip-disaster
 V v-kick-tailslidef
 V v-blunt-varial
 V v-5050-varial

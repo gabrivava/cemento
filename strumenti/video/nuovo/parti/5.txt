@@ -9,7 +9,7 @@ V v-kick-smith-revert
 V v-tre-axle
 V v-heel-5050b-kick
 V v-kick-blunt
-V v-varial-disaster-revert
+V v-bigflip-disaster-revert
 V v-lipslide-bigspin
 V v-bigspin-disaster-revert
 V v-nb-heel

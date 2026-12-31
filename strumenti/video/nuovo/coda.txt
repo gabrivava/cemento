@@ -149,7 +149,7 @@ V v-feeble-revert
 V v-nosegrind-f
 V v-tailslide-f
 V v-varialfakie
-V v-shove-tail
+V v-bigspin-tail
 V v-crook-f
 V v-axle-shove
 V v-nosegrind-b
@@ -172,7 +172,6 @@ V v-heel-rock
 V v-bsflip
 V v-tailslidef-revert
 V v-noseblunt
-V v-shove-disaster
 V v-50-shove
 V v-kick-nose
 V v-varial-rock
@@ -228,7 +227,7 @@ V v-fscab
 V v-kick-lipslide
 V v-smith-kick
 V v-tailslidef-kick
-V v-varial-disaster
+V v-bigflip-disaster
 V v-kick-tailslidef
 V v-blunt-varial
 V v-5050-varial
@@ -247,7 +246,7 @@ V v-kick-smith-revert
 V v-tre-axle
 V v-heel-5050b-kick
 V v-kick-blunt
-V v-varial-disaster-revert
+V v-bigflip-disaster-revert
 V v-lipslide-bigspin
 V v-bigspin-disaster-revert
 V v-nb-heel
