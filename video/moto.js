@@ -74,12 +74,12 @@
   const GIRI = { ollie: [0, 0, 0], shove: [0, -180, 0], fshove: [0, 180, 0], fs180: [180, 0, 0], bs180: [-180, 0, 0], kick: [0, 0, -360], heel: [0, 0, 360], varial: [0, -180, -360], shove3: [0, -360, 0], tre: [0, -360, -360], fsflip: [180, 0, -360], bsflip: [-180, 0, -360], fsheel: [180, 0, 360], bsheel: [-180, 0, 360], hard: [0, 180, -360, 1], bigspin: [-180, -180, 0], bigflip: [-180, -180, -360], fs360: [360, 0, 0], bs360: [-360, 0, 0], vheel: [0, 180, 360], inward: [0, -180, 360], double: [0, 0, -720], laser: [0, 360, 360], roll: [0, 0, 0] };
   const VIA = { fx: .17, fz: 0, fy: 0, fr: 0, bx: -.2, bz: 0, by: 0, br: 0 };
   /* un salto: da dove siamo ad A, girando. o = stato d'arrivo, n = nome del giro, alto = quanto si alza, dt = quanto dura */
-  function salto(P, o, n, su, dt, { dopo = {} } = {}) {
-    const c0 = { ...P.c }, [bo, sp, fl, vert] = GIRI[n] || GIRI.ollie, gira = sp || fl, c = { ...c0, tf: 0, tr: 0, ...o }, y0 = c0.yaw, y1 = o.yaw ?? c0.yaw + bo, s1 = c0.spin + sp, f1 = c0.flip + fl, X = (u) => ({ ax: c0.ax + (c.ax - c0.ax) * u, az: c0.az + (c.az - c0.az) * u, tf: 0, tr: 0 });
-    const y = (u) => c0.ay + (c.ay - c0.ay) * u + 4 * su * u * (1 - u), gy = (u) => y0 + (y1 - y0) * sm(u), ti = (u) => c0.tilt + (c.tilt - c0.tilt) * sm(u), lp = (a, b, u) => a + (b - a) * sm(u);
+  function salto(P, o, n, su, dt, { dopo = {}, presto = 1 } = {}) {
+    const c0 = { ...P.c }, [bo, sp, fl, vert] = GIRI[n] || GIRI.ollie, gira = sp || fl, c = { ...c0, tf: 0, tr: 0, ...o }, y0 = c0.yaw, y1 = o.yaw ?? c0.yaw + bo, s1 = c0.spin + sp, f1 = c0.flip + fl, X = (u) => ({ ax: c0.ax + (c.ax - c0.ax) * u, az: c0.az + (c.az - c0.az) * Math.min(1, u / presto), tf: 0, tr: 0 });
+    const y = (u) => c0.ay + (c.ay - c0.ay) * u + 4 * su * u * (1 - u), gy = (u) => y0 + (y1 - y0) * sm(u / presto), ti = (u) => c0.tilt + (c.tilt - c0.tilt) * sm(u), lp = (a, b, u) => a + (b - a) * sm(u / presto);
     const lift = gira ? .15 : 0, ks = fl < 0 ? -1 : fl > 0 ? 1 : 0, N = 16;
     for (let i = 1; i <= N; i++) { const u = i / N, v = cl((u - .1) / .66), d = cl(u / .32), w = gira ? sm(cl((u - .06) / .2)) * (1 - sm(cl((u - .7) / .16))) : 0, fk = Math.sin(PI * cl((u - .08) / .5));
-      let pit = c0.pit * (1 - sm(u * 1.6)) + (c.pit) * sm(cl((u - .45) / .55)); const ve = vert ? 66 * Math.sin(PI * cl((u - .06) / .66)) : 0;
+      let pit = c0.pit * (1 - sm(u * 1.6)) + (c.pit) * sm(cl((u - .4) / (presto - .4))); const ve = vert ? 66 * Math.sin(PI * cl((u - .06) / .66)) : 0;
       P.k(dt / N, { ...X(u), ay: y(u), cx: lp(c0.cx, c.cx, u), cy: lp(c0.cy, c.cy, u), cz: lp(c0.cz, c.cz, u), tilt: ti(u), yaw: gy(u), pit, vert: ve, lean: lp(c0.lean, c.lean, u), spin: c0.spin + sp * (v * .86 + sm(v) * .14), flip: c0.flip + fl * (v * .88 + sm(v) * .12), lift: lift * w + (vert ? .1 * w : 0), fx: lp(c0.fx, i === N ? VIA.fx : .2, d) + (ks ? .1 * fk : 0), fz: (vert ? -.2 : ks * .17) * fk + (sp && !ks ? .1 * fk * Math.sign(sp) * -1 * .6 : 0), fy: (vert ? .16 : .05) * fk * (gira ? 1 : 0), bx: lp(c0.bx, VIA.bx, cl((u - .2) / .5)), bz: sp ? -Math.sign(-sp) * .12 * fk : 0, by: vert ? .1 * fk : 0, ...(i === N ? { ...VIA, lift: 0, flip: f1, spin: s1, yaw: y1, pit: c.pit, tf: c.tf, tr: c.tr, ...dopo } : {}) }); }
     return P;
   }
@@ -109,14 +109,14 @@
     // sul box l'assale pende: il gancio sta sul bordo e le ruote interne corrono sopra. La tavola resta quasi in piano, cede il truck
     const pende = box ? -d * 12 : 0, piano = box ? -d * 5 : 0;
     // gira la tavola quel tanto che basta perche' il truck davanti passi tutto oltre l'ostacolo
-    const oltre = (e, o, su, tocca, z) => { let a = 10, b = 34, m; for (let i = 0; i < 12; i++) { const y = (a + b) / 2; m = A({ ...o, yaw: e * y }, su, tocca, z); if (Math.min(m.luci.rf, m.luci.tf) > .008) b = y; else a = y; } return m; };
+    const oltre = (e, o, su, tocca, z) => { let a = 10, b = 34, m; for (let i = 0; i < 12; i++) { const y = (a + b) / 2; m = A({ ...o, yaw: e * y }, su, tocca, z); if (Math.min(m.luci.rf, m.luci.tf) > .015) b = y; else a = y; } return m; };
     switch (g) {
       case '5050': return A({ yaw: 0, lean: piano, cx: 0, tf: pende, tr: pende }, ['tf', 'tr', 'rf', 'rr']);
       case '50': return A({ yaw: 0, lean: piano, cx: -T.asse, tr: pende }, ['tr', 'rr'], null, [15, 0]);
       case 'ng': return A({ yaw: 0, lean: piano, cx: T.asse, tf: pende }, ['tf', 'rf'], null, [-14, 0]);
       // truck davanti piantato, il nose schiacciato sull'ostacolo, coda alta dal lato da cui arrivi (over: dall'altro)
-      case 'crook': return A({ yaw: -d * 27, lean: d * (R ? 15 : 9), cx: T.asse, cz: -d * .02, tf: d * (R ? 6 : 4) }, ['tf', 'rf'], ['nose'], [-31, -6]);
-      case 'over': return A({ yaw: d * 27, lean: -d * (R ? 15 : 9), cx: T.asse, cz: d * .02, tf: -d * (R ? 6 : 4) }, ['tf', 'rf'], ['nose'], [R ? -31 : -24, -6]);
+      case 'crook': return A({ yaw: -d * 24, lean: -d * 13, cx: T.asse, cz: d * .05, tf: -d * (R ? 24 : 16) }, ['tf', 'rf'], ['nose', 'legno'], [-34, -4]);
+      case 'over': return A({ yaw: d * 24, lean: d * 13, cx: T.asse, cz: -d * .05, tf: d * (R ? 24 : 10) }, ['tf', 'rf'], ['nose', 'legno'], [R ? -34 : -24, -4]);
       // truck dietro sul bordo, quello davanti sotto, dal lato da cui arrivi: l'ostacolo passa sotto lo spigolo della tavola
       case 'smith': return oltre(d, { lean: -d * 10, cx: -T.asse, cz: d * .016, tr: box ? -d * 6 : 0 }, ['tr', 'rr'], ['legno'], [-32, -4]);
       // truck dietro sul rail, quello davanti lo scavalca e pende dall'altra parte. Sul box le ruote davanti corrono sopra
@@ -125,26 +125,27 @@
       case 'lip': return R ? A({ yaw: d * 90, cx: 0 }, ['legno'], null, [-1.5, 0]) : A({ yaw: d * 90, cx: .09 }, ['legno'], ['rr'], [-26, -2]);
       // la punta appoggia in piano: il resto della tavola sale. Le ruote stanno contro il fianco
       case 'nose': return incastra(s, base, { yaw: -d * 90 }, 1, -13, h); case 'tail': return incastra(s, base, { yaw: d * 90 }, -1, 13, h);
-      // il truck scavalca: ruote sopra e punta che striscia, tavola ripida
-      case 'blunt': return box || V ? A({ yaw: d * 90, cx: -T.asse, cz: 0 }, ['rr', 'tr'], ['tail'], [20, 52]) : incastra(s, base, { yaw: d * 90 }, -1, 43, h); case 'nb': return box || V ? A({ yaw: -d * 90, cx: T.asse }, ['rf', 'tf'], ['nose'], [-52, -20]) : incastra(s, base, { yaw: -d * 90 }, 1, -43, h);
+      // il bordo sta fra truck e punta: le ruote strisciano sopra, la punta preme contro il bordo dal lato da cui arrivi, il resto sale verso l'interno
+case 'blunt': return incastra(s, base, { yaw: -d * 90 }, -1, 54, h); case 'nb': return incastra(s, base, { yaw: d * 90 }, 1, -54, h);
     }
   }
   const PIEDI = { 50: { bx: -.28 }, ng: { fx: .28 }, crook: { fx: .3 }, over: { fx: .3 }, smith: { bx: -.24, fx: .2 }, nose: { fx: .32, bx: -.12 }, tail: { bx: -.33, fx: .1 }, blunt: { bx: -.33, fx: .1 }, nb: { fx: .33, bx: -.1 } }, SLIDE = ['board', 'lip', 'nose', 'tail', 'blunt', 'nb'];
   function ostacolo(st, en, g, ob, lato, us) {
     const d = lato === 'f' ? 1 : -1, sl = SLIDE.includes(g); let e = GIRI[en]; if (sl && e[0]) { const n = { fs180: 'ollie', bs180: 'ollie', fs360: 'ollie', bs360: 'ollie', fsflip: 'kick', bsflip: 'kick', fsheel: 'heel', bsheel: 'heel', bigspin: 'shove', bigflip: 'varial' }[en]; e = GIRI[n]; en = n; }
-    const P = Pista((d > 0 ? 180 : 0) - e[0]), h = H[ob], hx = Math.round(Math.cos(P.base * G)), v = V0 * 1.1 * hx * (st === 'f' ? -1 : 1), p = { ...GR(g, d, ob) }, hh = h, dz = ob === 'b' && (g === 'blunt' || g === 'nb') ? -.24 : 0; delete p.luci;
-    const t1 = .42, ar = e[1] || e[2] ? .86 : .74, gr = .95, z0 = .5, vz = -(z0 - dz) / (t1 + .16 + ar), dev = Math.atan2(-vz, Math.abs(v)) / G * -d * (st === 'f' ? -1 : 1) * (Math.abs(e[0]) === 180 ? -1 : 1), fine = LUNGO[ob] + (us !== 'roll' ? -.28 : g === '5050' ? .2 : sl ? .115 : .03), x0 = Math.sign(v) * (fine - .02) - v * (t1 + .16 + ar + gr * .9); // si esce alla fine dell'ostacolo; con un trick si schiocca poco prima
+    const P = Pista((d > 0 ? 180 : 0) - e[0]), h = H[ob], hx = Math.round(Math.cos(P.base * G)), v = V0 * 1.1 * hx * (st === 'f' ? -1 : 1), p = { ...GR(g, d, ob) }, hh = h, dz = 0; delete p.luci;
+    const t1 = .42, ar = e[1] || e[2] || ['nb', 'blunt', 'lip'].includes(g) ? .86 : .74, // chi deve scavalcare salta piu' alto
+      gr = .95, z0 = .5, PR = ['feeble', 'smith'].includes(g) ? .72 : .8, vz = -(z0 - dz) / (t1 + .16 + ar * PR), dev = Math.atan2(-vz, Math.abs(v)) / G * -d * (st === 'f' ? -1 : 1) * (Math.abs(e[0]) === 180 ? -1 : 1), fine = LUNGO[ob] + (us !== 'roll' ? -.28 : g === '5050' ? .2 : sl ? .115 : .03), x0 = Math.sign(v) * (fine - .02) - v * (t1 + .16 + ar + gr * .9); // si esce alla fine dell'ostacolo; con un trick si schiocca poco prima
     P.k(0, { ax: x0, az: z0, yaw: dev }); P.k(t1, { ax: x0 + v * t1, az: z0 + vz * t1 }); suRuota(P); carica(P, v, .16, POP, false, vz); alCentro(P);
-    P.segna('aria', .1); const yaw = e[0] + p.yaw; salto(P, { ax: P.c.ax + v * ar, ay: hh, az: dz, ...p, yaw }, en, alto(ar), ar, { dopo: PIEDI[g] || {} });
+    P.segna('aria', .1); const yaw = e[0] + p.yaw; salto(P, { ax: P.c.ax + v * ar, ay: hh, az: dz, ...p, yaw }, en, alto(ar), ar, { dopo: PIEDI[g] || {}, presto: PR });
     // sull'ostacolo l'attrito rallenta, il peso assesta la tavola
-    P.segna('sopra', -.08); const x = P.c.ax, av = (t) => x + v * (t - .1 * t * t / gr), ch = P.c; for (let i = 1; i <= 8; i++) { const t = gr * i / 8, a = Math.exp(-t * 6) * Math.sin(t * 22); P.k(gr / 8, { ax: av(t), lean: ch.lean + 1.6 * a, yaw: yaw + 1.2 * a }); } const vf = v * .8;
+    P.segna('sopra', -.08); const x = P.c.ax, av = (t) => x + v * (t - .1 * t * t / gr), ch = P.c; for (let i = 1; i <= 8; i++) { const t = gr * i / 8, a = Math.exp(-t * 6) * Math.sin(t * 22); P.k(gr / 8, { ax: av(t), lean: ch.lean + .5 * a, yaw: yaw + .3 * a }); } const vf = v * .8;
     P.segna('esci'); const u = GIRI[us], giu = P.c.yaw - p.yaw; let y1 = giu + u[0]; if (sl && us === 'bs180') y1 = giu + Math.sign(p.yaw) * 180;
     if (us !== 'roll') P.k(.1, { ax: P.c.ax + vf * .1, bx: -.33, fx: .08, pit: P.c.pit + (Math.abs(p.pit) > 30 ? 0 : 13) });
     const su1 = us === 'roll' && ['ng', 'crook', 'over', 'smith', 'nose', 'nb'].includes(g), a2 = us === 'roll' ? (su1 ? .66 : .5) : .84, fuo = 13, vero = Math.abs(((y1 - giu) % 360 + 360) % 360 - 180) < 90, dir = fuo * d * (st === 'f' ? -1 : 1) * (Math.abs(e[0]) === 180 ? -1 : 1) * (vero ? -1 : 1); salto(P, { ax: P.c.ax + vf * a2, ay: 0, az: dz + Math.tan(fuo * G) * Math.abs(vf) * a2 + (dz ? .1 : .08), yaw: y1 + dir, pit: 0, lean: 0, cx: 0, cy: -T.ruota, cz: 0 }, us, alto(a2), a2); return atterra(P, vf, .55, 3, dir);
   }
   function manual(st, en, m, us) {
     const e = GIRI[en], P = Pista(-e[0]), hx = Math.round(Math.cos(P.base * G)), v = V0 * 1.1 * hx * (st === 'f' ? -1 : 1), s = m === 'manual' ? 1 : -1, t1 = .55, ar = .66, gr = 1.25, x0 = Math.sign(v) * (LUNGO.M + (us === 'roll' ? .02 : -.3)) - v * (t1 + .16 + ar + gr) - s * T.asse * 0;
-    P.k(0, { ax: x0 }); P.k(t1, { ax: x0 + v * t1 }); suRuota(P); carica(P, v); alCentro(P); P.segna('aria', .1); salto(P, { ax: P.c.ax + v * ar, ay: H.M + T.r, pit: s * 13, cx: -s * T.asse, cy: -T.y }, en, alto(ar), ar, { dopo: s > 0 ? { bx: -.3 } : { fx: .3 } });
+    P.k(0, { ax: x0 }); P.k(t1, { ax: x0 + v * t1 }); suRuota(P); carica(P, v); alCentro(P); P.segna('aria', .1); salto(P, { ax: P.c.ax + v * ar, ay: H.M + T.r, pit: s * 13, cx: -s * T.asse, cy: -T.y }, en, alto(ar), ar, { presto: .85, dopo: s > 0 ? { bx: -.3 } : { fx: .3 } });
     P.segna('sopra', -.08); const x = P.c.ax; for (let i = 1; i <= 6; i++) P.k(gr / 6, { ax: x + v * gr * i / 6, pit: s * (13 + [1.5, -1.5, 1, -1, .5, 0][i - 1]) });
     P.segna('esci'); if (us !== 'roll') P.k(.1, { ax: P.c.ax + v * .1, pit: s * 13 + 15, bx: -.33 }); const a2 = us === 'roll' ? .42 : .76; salto(P, { ax: P.c.ax + v * a2, ay: 0, pit: 0, cx: 0, cy: -T.ruota, yaw: P.c.yaw + GIRI[us][0] }, us, alto(a2), a2); return atterra(P, v, .62);
   }
