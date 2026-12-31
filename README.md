@@ -22,11 +22,9 @@ Collega il progetto con `ONLINE` in `dati.js`: la chiave è quella pubblica, i p
 
 Le immagini `img/park-*.webp` nascono da un modello 3D: `strumenti/park` contiene la scena (three.js, misure in metri) e gli script per rifarle. Servono solo a chi le vuole cambiare: l'app usa le immagini già pronte.
 
-## Profilo finto
+## Modalità di prova
 
-Da Account, Entra: nome `cemento`, password `cemento`. Mostra una crew piena, con skater e spot inventati. Vive solo in memoria: non è un account, non salva niente e non apre dati veri. Sta tutto in `entraFinto` (`app.js`) e `FINTO` (`dati.js`).
-
-I filmati in `demo/` sono disegnati apposta: non c'è nessuna persona e nessun diritto altrui.
+Solo per chi modera, da Profilo: apre una copia in memoria, con una crew inventata, dove si può compilare tutto. Non salva e non manda niente. Non esiste più nessun accesso con nome e password finti.
 
 ## Foto degli spot del profilo finto
 

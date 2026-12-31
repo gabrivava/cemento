@@ -402,8 +402,7 @@ const OSTACOLI = {
   box: ['Box', 'B', '<path d="M3 9H21V18H3Z" fill="currentColor"/>'], rail: ['Rail', 'R', '<path d="M2 9H22M6 9V18M18 9V18"/>'], pad: ['Manual pad', 'M', '<path d="M2 18V14H22V18Z" fill="currentColor"/>'],
   gradini: ['Gradini', 'G', '<path d="M3 5H8V10H13V15H18V20H22"/>'], gap: ['Gap', 'G', '<path d="M2 10H8V20M22 10H16V20M8 6C10 3 14 3 16 6"/>'], bank: ['Bank', 'F', '<path d="M2 19H22L22 7Z"/>'], quarter: ['Quarter', 'V', '<path d="M3 19H21V5C20 13 13 18 3 19Z" fill="currentColor"/>'], bowl: ['Bowl', 'V', '<path d="M2 7C3 16 8 19 12 19S21 16 22 7M2 7H22"/>'], piano: ['Piano liscio', 'F', '<path d="M2 17H22M7 12H17"/>'],
 };
-// PROFILO FINTO: per vedere una crew piena. Si apre da Account, Entra, con questo nome e password. Non è un account e non apre dati veri.
-const FINTO = { nome: 'cemento', password: 'cemento' };
+// Spot inventati della modalita' di prova (solo per chi modera, dal Profilo)
 // i suoi spot: posti veri e foto libere da Wikimedia Commons; trick, ritrovi e gente sono inventati
 const SPOT_FINTI = [
   { id: 'finto2', nome: "Azzano San Paolo", zona: "Bergamo", note: "", lat: 45.6579, lon: 9.67022, ost: [['quarter', 2], ['box', 1], ['bank', 1]], fondo: 1, luce: null, cac: null, foto: ['img/spot-2.webp'], cred: ["Luigi Chiesa", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Azzano_San_Paolo_skatepark.jpg", "https://creativecommons.org/licenses/by/3.0"] },
@@ -445,4 +444,4 @@ const GESTI = {
 };
 const PASSI = { prepara: 'Prepara', stacca: 'Stacca', aria: 'In aria', sopra: 'Sopra', esci: 'Esci', atterra: 'Atterra', centro: 'Il trick', rientra: 'Rientra' };
 // i trick che hanno il filmato di Blender in video/<chiave>.mp4. Gli altri si animano in diretta. Lo scrive strumenti/video/pubblica.py
-const FILMATI = 'r-bigflip r-bigspin r-bsflip r-fs360 r-fsflip r-fsheel r-fshove r-heel r-kick r-ollie r-shove r-varial'.split(' ');
+const FILMATI = 'f-bigflip f-bigspin f-bs180 f-bs360 f-bsflip f-bsheel f-fs180 f-fs360 f-fsflip f-fsheel f-fshove f-hard f-heel f-kick f-ollie f-shove f-shove3 f-tre f-varial r-bigflip r-bigspin r-bs180 r-bs360 r-bsflip r-bsheel r-fs180 r-fs360 r-fsflip r-fsheel r-fshove r-hard r-heel r-kick r-ollie r-ollie-r50-b-roll r-ollie-r50-f-roll r-ollie-r5050-b-roll r-ollie-r5050-f-roll r-ollie-rboard-b-roll r-ollie-rboard-f-roll r-ollie-rcrook-b-roll r-ollie-rfeeble-b-roll r-ollie-rfeeble-f-roll r-ollie-rlip-b-roll r-ollie-rlip-f-roll r-ollie-rnose-b-roll r-ollie-rnose-f-roll r-shove r-shove3 r-tre r-varial sp-boneless sp-fastplant sp-imposs sp-nocomply'.split(' ');
