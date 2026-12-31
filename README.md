@@ -14,14 +14,3 @@ Sono solo file statici, senza niente da compilare. Per vederla in locale: `pytho
 I progressi restano sul telefono; con un account si salvano anche online. Video e foto non lasciano mai il telefono.
 
 Collega il progetto con `ONLINE` in `dati.js`: la chiave è quella pubblica, i permessi li decide il database.
-
-## Foto degli spot di prova
-
-Da Wikimedia Commons. Le versioni ritagliate restano sotto la stessa licenza dell'originale.
-
-- `img/spot-1.webp`: [Maloof Skatepark 2.jpg](https://commons.wikimedia.org/wiki/File:Maloof_Skatepark_2.jpg) di Hiersgarr, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), ritagliata
-- `img/spot-2.webp`: [Azzano San Paolo skatepark.jpg](https://commons.wikimedia.org/wiki/File:Azzano_San_Paolo_skatepark.jpg) di Luigi Chiesa, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0), ritagliata
-- `img/spot-3.webp`: [Skate park de Massy.jpg](https://commons.wikimedia.org/wiki/File:Skate_park_de_Massy.jpg) di Marianne Casamance, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0), ritagliata
-- `img/spot-4.webp`: [Dresden, Lingnerallee, Skatepark, 17.6.2.40-060705.jpg](https://commons.wikimedia.org/wiki/File:Dresden,_Lingnerallee,_Skatepark,_17.6.2.40-060705.jpg) di Albrecht Voß, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), ritagliata
-- `img/spot-5.webp`: [Hafenpark-2016-Skatepark-Ffm-260.jpg](https://commons.wikimedia.org/wiki/File:Hafenpark-2016-Skatepark-Ffm-260.jpg) di Simsalabimbam, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), ritagliata
-- `img/spot-6.webp`: [Bielefeld Kesselbrink Skatepark.jpg](https://commons.wikimedia.org/wiki/File:Bielefeld_Kesselbrink_Skatepark.jpg) di Zefram, [CC BY 2.0 de](https://creativecommons.org/licenses/by/2.0/de/deed.en), ritagliata
