@@ -21,17 +21,17 @@ const ENTRATE = {
   kick: ['Kickflip', 3, 'Ollie, poi il piede davanti scivola in diagonale ed esce dal bordo dei talloni, vicino al nose.'],
   heel: ['Heelflip', 3, 'Come il kickflip, ma il piede davanti esce dal lato delle punte: l’ultimo a toccare è il tallone.'],
   varial: ['Varial flip', 4, 'Shove-it e kickflip nello stesso colpo. Spazza poco e frusta leggero, sennò scappa.'],
-  shove3: ['360 shove-it', 4, 'Come lo shove-it, ma con il piede dietro più sul bordo e più spinta. Salta alto e aspettala.'],
+  shove3: ['360 shove-it', 6, 'Come lo shove-it, ma con il piede dietro più sul bordo e più spinta. Salta alto e aspettala.'],
   tre: ['Tre flip', 6, 'Piede dietro nell’angolo del tail. Fa quasi tutto la spazzata, quello davanti accompagna il giro.'],
-  fsflip: ['Frontside flip', 5, 'Frontside 180 con un kickflip dentro. Gira le spalle, dai il flip e riprendila mentre giri.'],
+  fsflip: ['Frontside flip', 4.5, 'Frontside 180 con un kickflip dentro. Gira le spalle, dai il flip e riprendila mentre giri.'],
   bsflip: ['Backside flip', 5, 'Backside 180 con un kickflip dentro. Il flip parte subito, il corpo lo insegue.'],
   fsheel: ['Frontside heelflip', 5, 'Frontside 180 con un heelflip dentro. Il petto si apre, il tallone tira: vanno dalla stessa parte.'],
   bsheel: ['Backside heelflip', 6, 'Backside 180 con un heelflip dentro. Il tallone esce dalle punte mentre giri di schiena.'],
   hard: ['Hardflip', 6, 'Shove-it frontside più kickflip: la tavola passa quasi in piedi tra le gambe. Tienile larghe.'],
-  bigspin: ['Bigspin', 5, '360 shove-it mentre il corpo gira di 180 dalla stessa parte. Spalle in anticipo.'],
+  bigspin: ['Bigspin', 4.5, '360 shove-it mentre il corpo gira di 180 dalla stessa parte. Spalle in anticipo.'],
   bigflip: ['Bigspin flip', 7, 'Bigspin con un kickflip dentro. Prima serve un tre flip sicuro, poi aggiungi il 180 del corpo.'],
-  fs360: ['Frontside 360', 6, 'Il frontside 180 portato fino in fondo. Carica tanto le spalle e guarda oltre quella davanti.'],
-  bs360: ['Backside 360', 6, 'Il backside 180 portato fino in fondo. Testa e spalle tirano, i piedi restano sulle viti.'],
+  fs360: ['Frontside 360', 7, 'Il frontside 180 portato fino in fondo. Carica tanto le spalle e guarda oltre quella davanti.'],
+  bs360: ['Backside 360', 7, 'Il backside 180 portato fino in fondo. Testa e spalle tirano, i piedi restano sulle viti.'],
 };
 const GRIND = {
   5050: ['50-50', 2, 'Tutti e due i truck sull’ostacolo. Spalle parallele, peso al centro.'],
@@ -48,13 +48,20 @@ const GRIND = {
   blunt: ['Bluntslide', 6, 'Il truck dietro passa sopra e scivoli sul tail con le ruote sull’ostacolo. Serve un ollie alto.'],
   nb: ['Noseblunt', 7, 'Il truck davanti passa sopra e scivoli sul nose. Peso tutto davanti, non frenare.'],
 };
+// quanto pesa ogni grind su rail (r) e su box (b): non è lo stesso trick. Sul rail si parte dal boardslide, sul box dal 50-50
+const PESO = {
+  rboard: 2, r5050: 2.5, rlip: 3.5, r50: 4, rfeeble: 4.3, rnose: 4.6, rsmith: 5, rcrook: 5.2, rng: 5.4, rtail: 5.6, rover: 6, rblunt: 6.6, rnb: 7.5,
+  b5050: 2, bboard: 2.4, bnose: 2.8, b50: 3.2, btail: 4, bng: 4.2, bcrook: 4.4, blip: 4.5, bsmith: 5, bfeeble: 5.2, bover: 5.6, bblunt: 6, bnb: 7,
+};
+// trick a terra in cui la posizione conta meno o più del solito: la half cab si impara molto prima di un flip
+const PRECISI = { 'f-ollie': 1.4, 'f-shove': 2.2, 'f-bs180': 2.4, 'f-fs180': 2.6, 'n-ollie': 2.6, 'n-shove': 3, 'n-fs180': 3.4, 's-ollie': 3.5, 'f-kick': 3.6, 'f-bsflip': 5, 'n-kick': 5, 's-kick': 6 };
 const MAN = {
   manual: ['Manual', 2, 'Solo ruote dietro. Ginocchia morbide, peso appena dietro il truck, guarda la fine del pad.'],
   nmanual: ['Nose manual', 3, 'Solo ruote davanti. Spalla davanti sopra il truck, correggi con la caviglia.'],
 };
 const USCITE = {
   roll: ['Esci dritto', 0], bs180: ['180 out', 2], shove: ['Shove-it out', 3], fshove: ['Frontside shove-it out', 3], kick: ['Kickflip out', 4], heel: ['Heelflip out', 4],
-  varial: ['Varial flip out', 5], shove3: ['360 shove-it out', 5], bigspin: ['Bigspin out', 5], hard: ['Hardflip out', 7], tre: ['Tre flip out', 7],
+  varial: ['Varial flip out', 5], shove3: ['360 shove-it out', 6], bigspin: ['Bigspin out', 5], hard: ['Hardflip out', 7], tre: ['Tre flip out', 7],
 };
 const SPECIALI = [
   ['A terra', { nocomply: ['No comply', 'Il piede davanti scende a terra, quello dietro spazza il tail e la tavola ti torna sotto.'], boneless: ['Boneless', 'Prendi la tavola con la mano, piede davanti a terra, salta e rimettila sotto.'], fastplant: ['Fastplant', 'Stacca con un ollie, prendi la tavola e spingi a terra con il piede dietro.'], handplant: ['Handplant', 'Una mano sul coping, l’altra tiene la tavola: sei in verticale. Prima impara a cadere.'] }],
@@ -68,12 +75,12 @@ const SOPRANNOMI = { 'n-ollie': 'Nollie', 'f-bs180': 'Half cab', 'f-bsflip': 'Ha
 // ALBERO. Si legge dal basso. Prima i gradini dei trick, poi quelli delle combo.
 // Nei gradini dei trick ogni colonna è un mondo; "x" = un trick solo, "r5050" = grind con i due lati.
 const GRADINI = [
-  { n: 'Principiante', d: 'Ollie, rotazioni e shove-it', tronco: ['r-ollie', 'r-shove', 'r-fs180', 'r-bs180', 'r-fshove', 'f-ollie', 'n-ollie'] },
-  { n: 'Base', d: 'I primi grind e i manual', F: ['r-shove3', 'f-bs180', 's-ollie', 'n-shove'], R: ['5050', 'board', 'nose'], B: ['5050', 'nose', '50'], M: ['r-manual', 'r-nmanual'] },
-  { n: 'Intermedio', d: 'Arrivano i flip', F: ['r-kick', 'r-heel', 'r-varial', 'f-kick', 'n-fs180'], R: ['50', 'lip', 'feeble'], B: ['tail', 'ng', 'board'], M: ['f-manual', 'f-nmanual'] },
-  { n: 'Avanzato', d: 'Flip che girano, grind cattivi', F: ['r-fsflip', 'r-tre', 'r-bsflip', 'n-kick', 'f-bsflip', 'r-fsheel'], R: ['smith', 'crook', 'tail', 'ng'], B: ['crook', 'smith', 'lip', 'feeble'], M: ['s-manual', 'n-manual'] },
-  { n: 'Esperto', d: 'Switch, nollie e giri doppi', F: ['r-hard', 'r-bigspin', 's-kick', 'n-heel', 'r-bsheel'], R: ['over', 'blunt'], B: ['over', 'blunt'], M: ['n-nmanual'] },
-  { n: 'Pro', d: 'Trick che si contano sulle dita', F: ['s-heel', 'r-bs360', 'r-bigflip', 's-tre', 'r-fs360'], R: ['nb'], B: ['nb'], M: ['s-nmanual'] },
+  { n: 'Principiante', d: 'Ollie, 180, shove-it e half cab', tronco: ['r-ollie', 'r-shove', 'f-ollie', 'r-fs180', 'r-bs180', 'r-fshove', 'f-bs180'] },
+  { n: 'Base', d: 'I primi grind e i manual', F: ['f-shove', 'n-ollie', 'f-fs180', 'n-shove'], R: ['board', '5050'], B: ['5050', 'board', 'nose'], M: ['r-manual', 'r-nmanual'] },
+  { n: 'Intermedio', d: 'Arrivano i flip', F: ['r-kick', 'r-heel', 'n-fs180', 's-ollie', 'f-kick', 'r-varial'], R: ['lip', '50', 'feeble'], B: ['50', 'tail', 'ng'], M: ['f-manual', 'f-nmanual'] },
+  { n: 'Avanzato', d: 'Flip che girano, grind cattivi', F: ['r-fsflip', 'r-bigspin', 'r-bsflip', 'f-bsflip', 'n-kick', 'r-fsheel', 'r-tre'], R: ['nose', 'smith', 'crook', 'ng'], B: ['crook', 'lip', 'smith', 'feeble'], M: ['n-manual', 's-manual'] },
+  { n: 'Esperto', d: 'Switch, nollie e giri doppi', F: ['r-shove3', 's-kick', 'r-hard', 'n-heel', 'r-bsheel'], R: ['tail', 'over', 'blunt'], B: ['over', 'blunt'], M: ['n-nmanual'] },
+  { n: 'Pro', d: 'Trick che si contano sulle dita', F: ['s-heel', 'r-fs360', 'r-bs360', 'r-bigflip', 's-tre'], R: ['nb'], B: ['nb'], M: ['s-nmanual'] },
   { n: 'Prime combo', d: 'Entri in ollie, esci girando', c: `ollie b5050 f bs180, ollie r5050 b bs180, ollie manual  bs180, ollie bnose f shove, ollie r50 b bs180, ollie b50 f shove, ollie rboard f bs180, ollie btail b bs180, ollie nmanual  bs180, ollie bng b bs180, ollie manual  shove, ollie rfeeble f bs180, ollie bcrook f shove, ollie rsmith b bs180, fs180 b5050 f roll, ollie rlip b bs180, ollie btail f fshove, ollie nmanual  shove, bs180 bng b roll, ollie rnose f fshove` },
   { n: 'Flip dentro', d: 'Flippi e ci atterri sopra', c: `kick manual  roll, kick b5050 f roll, kick rboard f roll, heel manual  roll, kick bnose b roll, kick r5050 b roll, heel b5050 f roll, varial manual  roll, kick btail b roll, kick rlip b roll, kick nmanual  roll, kick b50 b roll, heel rboard b roll, heel bnose f roll, kick r50 f roll, heel btail f roll, tre manual  roll, kick bng f roll, kick rfeeble f roll, kick bcrook f roll, heel nmanual  roll, kick bsmith f roll, heel rlip f roll, varial b5050 f roll` },
   { n: 'Flip fuori', d: 'Finisci lo slide e flippi giù', c: `ollie manual  kick, ollie b5050 f kick, ollie r5050 f kick, ollie bnose f kick, ollie manual  heel, ollie btail b kick, ollie r50 f kick, ollie b50 f heel, ollie nmanual  kick, ollie bnose b heel, ollie rboard f bigspin, ollie bng b kick, ollie manual  varial, ollie bcrook f kick, ollie rcrook f kick, ollie btail f heel, ollie nmanual  heel, ollie bsmith f kick, ollie manual  tre, ollie bnose f bigspin, ollie rfeeble f kick, ollie btail b bigspin, ollie nmanual  tre, ollie b5050 b tre` },
@@ -92,6 +99,7 @@ GRADINI.forEach((G, g) => {
     for (let i = 1; i < T.length; i += 2) { const r = (i + 3) / 2, a = ['FB', 'FM', 'FR'][(r - 2) % 3]; coppia(a, r % 2 === 0); [T[i], T[i + 1]].forEach((k, q) => metti(r, 'F', q ? 290 : 100, [k])); }
   } else if (G.c) {
     const L = G.c.split(',').map((q) => { let [i, o, l, u] = q.trim().replace(/ {2}/, ' - ').split(' '); if (l === '-') l = ''; if (!i.includes('-')) i = 'r-' + i; return [i, o, l, u].join('-'); });
+    const peso = (k) => { const [s, i, o, , u] = k.split('-'); return STANCE[s][1] + (i === 'ollie' ? 0 : ENTRATE[i][1]) + (PESO[o] || MAN[o][1]) + USCITE[u][1]; }; L.sort((a, b) => peso(a) - peso(b)); // dalla più facile
     const m = (k) => { const o = k.split('-')[2]; return MAN[o] ? 'M' : o[0].toUpperCase(); };
     for (let r = 1; L.length; r++) {
       const a = L.shift(), j = Math.max(0, L.findIndex((k) => m(k) !== m(a))), b = L.splice(j, 1)[0], sx = (r + (r >> 2)) % 2 === 0;

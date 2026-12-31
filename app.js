@@ -105,8 +105,8 @@ function nome(k) {
 const icone = (k) => { if (spec[k]) return [k.slice(3)]; const { i, g, o } = pz(k); return !g ? [i] : i === 'ollie' && o === 'roll' ? [g] : [i, g, o]; };
 const combo = (k) => { const { i, g, o } = pz(k); return !!g && (i !== 'ollie' || o !== 'roll'); };
 function forza(k) {
-  if (spec[k]) return 5; const { s, i, g, o } = pz(k);
-  return STANCE[s][1] + (g ? (i === 'ollie' ? 0 : ENTRATE[i][1]) + grd(g)[1] + USCITE[o][1] : ENTRATE[i][1]);
+  if (spec[k]) return 5; if (PRECISI[k]) return PRECISI[k]; const { s, i, g, o } = pz(k);
+  return STANCE[s][1] + (g ? (i === 'ollie' ? 0 : ENTRATE[i][1]) + (PESO[g] || MAN[g][1]) + USCITE[o][1] : ENTRATE[i][1]);
 }
 const punti = (k) => { const f = forza(k); return Math.round(f * f * 1.6 + 10); };
 const diff = (k) => Math.min(10, Math.max(1, Math.round(forza(k) / 1.8)));
@@ -159,7 +159,7 @@ function pozzo(F) {
   for (const s in q.t) for (const i of q.t[s]) {
     if (!ENTRATE[i]) continue; const f1 = STANCE[s][1] + (i === 'ollie' ? 0 : ENTRATE[i][1]); if (f1 >= tetto) continue;
     for (const gl of q.g) {
-      const p = gl.split('-'); if (p.length === 3) continue; const [g, l] = p, f2 = f1 + grd(g)[1]; if (f2 > tetto || s !== 'r' && !q.g.has(s + '-' + gl)) continue;
+      const p = gl.split('-'); if (p.length === 3) continue; const [g, l] = p, f2 = f1 + (PESO[g] || MAN[g][1]); if (f2 > tetto || s !== 'r' && !q.g.has(s + '-' + gl)) continue;
       for (const o in USCITE) { if (i === 'ollie' && o === 'roll' || o !== 'roll' && !q.t.r?.has(o === 'bs180' ? 'bs180out' : o) || !sensata(i, g, o)) continue; const f = f2 + USCITE[o][1]; if (f <= tetto) out.push({ k: [s, i, g, l, o].join('-'), f }); }
     }
   }
@@ -353,7 +353,7 @@ V.albero = () => {
   }).reverse().join('');
   const mn = n.combo ? manca(n.ks[0]) : [], kk = n.ks[0];
   const lati = n.ks.length === 2 ? `<div class="due">${n.ks.map((k, a) => `<button class="scel" data-a="spunta" data-k="${k}" aria-pressed="${fatto(k)}">${dg('g', 'fb'[a], 54)}<span><strong>${a ? 'Backside' : 'Frontside'}</strong><br>${fatto(k) ? 'Chiuso' : a ? 'ostacolo dietro' : 'ostacolo davanti'}</span></button>`).join('')}</div>` : `<button class="b ${fatto(kk) ? '' : 'c'}" data-a="spunta" data-k="${kk}" aria-pressed="${fatto(kk)}" style="width:100%;margin-top:10px;border-color:var(--k)">${fatto(kk) ? sv(SPUNTA, 18, 4) + 'Chiuso' : 'L’ho chiuso'}</button>`;
-  return { c: 'grip', nav: 'albero', h: `<header class="cima"><div class="riga tra"><h1 class="go">Albero</h1><div class="riga" style="gap:5px"><a class="b c p" style="padding:0 9px" href="#raccolta">Raccolta</a><a class="b c p" style="padding:0 9px" href="#speciali">Speciali</a><a class="b c p" style="padding:0 9px" href="#elenco">Elenco</a></div></div>${filtri(1, 'filtro')}<div class="salti" role="group" aria-label="Vai al gradino">${GRADINI.map((G, g) => { const [a, b] = contaG(g); return `<button data-a="salta" data-k="${g}" class="${a === b ? 'pieno' : ''} ${g === n.g ? 'qui' : ''}"><i style="width:${a / b * 100}%"></i><span>${G.n}</span></button>`; }).join('')}</div></header>
+  return { c: 'grip', nav: 'albero', h: `<header class="cima"><div class="riga tra"><h1 class="go" style="font-size:38px">Albero</h1><div class="riga" style="gap:5px"><a class="b c p" style="padding:0 7px;font-size:14px" href="#raccolta">Raccolta</a><a class="b c p" style="padding:0 7px;font-size:14px" href="#speciali">Speciali</a><a class="b c p" style="padding:0 7px;font-size:14px" href="#elenco">Elenco</a></div></div>${filtri(1, 'filtro')}<div class="salti" role="group" aria-label="Vai al gradino">${GRADINI.map((G, g) => { const [a, b] = contaG(g); return `<button data-a="salta" data-k="${g}" class="${a === b ? 'pieno' : ''} ${g === n.g ? 'qui' : ''}"><i style="width:${a / b * 100}%"></i><span>${G.n}</span></button>`; }).join('')}</div></header>
 <div class="bosco"><div class="targa cimale"><h2 class="go" style="font-size:36px">Combo senza fine</h2><a href="#crea">Creane una tu</a></div>${pezzi}</div><a class="lk" href="#lati" style="margin-top:8px">Frontside e backside: che vuol dire?</a><div style="height:150px"></div>
 <section class="card sotto" aria-live="polite"><div class="riga tra" style="align-items:flex-start"><div><h2 class="st">${n.combo ? nome(kk) : n.t}</h2><div style="font-size:14px;margin-top:3px">${mn.length ? 'Prima chiudi ' + esc(mn.join(' e ').toLowerCase()) : n.w.length === 4 ? 'Si parte tutti da qui' : [...n.w].map((w) => MONDI[w]).join(' + ') + ', difficoltà ' + diff(kk) + ' su 10'}</div></div><a class="lk" style="margin:-8px 0" href="#t-${n.ks.find((k) => !fatto(k)) || kk}">Impara</a></div>${lati}</section>` };
 };
