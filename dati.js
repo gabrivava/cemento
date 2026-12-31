@@ -420,3 +420,29 @@ const PATTO = {
   giorni: [(n) => `Skatate ${n} giorni in totale`, 'Ogni giorno in cui uno di voi skata vale 1, anche se cade e basta. Se lo stesso giorno skatate in tre, vale 3.'],
   punti: [(n) => `Fate ${n} punti tutti insieme`, 'I punti di ogni trick che uno di voi chiude per la prima volta: più è difficile, più ne dà.'],
 };
+
+// TUTORIAL. Per ogni entrata: dove metti i piedi prima, che cosa fanno in aria
+const GESTI = {
+  ollie: ['Piede dietro sulla punta del tail, davanti a metà tavola. Ginocchia piegate.', 'Trascina il piede davanti verso il nose, poi spingilo avanti: è quello che livella la tavola.'],
+  shove: ['Piede dietro sul tail, con le punte un po’ fuori. Davanti appena dietro le viti.', 'Il piede dietro spazza verso la schiena. Tieni le spalle ferme e i piedi sopra la tavola che gira.'],
+  fshove: ['Piede dietro nell’angolo del tail, dal lato dei talloni. Davanti leggero, dietro le viti.', 'Spingi il tail in avanti, davanti a te. La tavola gira piatta e la segui con lo sguardo.'],
+  fs180: ['Come per l’ollie, ma le spalle sono già un po’ caricate all’indietro.', 'Apri le spalle verso dove vai: i fianchi e la tavola le seguono.'],
+  bs180: ['Come per l’ollie, con le spalle caricate dalla parte del petto.', 'Gira la schiena verso dove vai e guarda oltre la spalla davanti.'],
+  kick: ['Piede dietro sul tail. Davanti dietro le viti, girato in diagonale, con il tallone appena fuori.', 'Il piede davanti esce in diagonale dal lato dei talloni. Tieni i piedi alti e aspetta di rivedere il grip.'],
+  heel: ['Piede dietro sul tail. Davanti dietro le viti, con le punte appena fuori dal bordo.', 'Il tallone esce dal lato delle punte. Resta sopra la tavola: tende a scapparti davanti.'],
+  varial: ['Piede dietro nell’angolo del tail. Davanti come per il kickflip.', 'Spazzata e frustata insieme, tutte e due leggere. La tavola gira e si ribalta sotto di te.'],
+  shove3: ['Piede dietro ben agganciato nell’angolo del tail. Davanti leggero, vicino al centro.', 'Una spazzata lunga e decisa, poi alza i piedi. La tavola fa il giro intero: aspettala.'],
+  tre: ['Piede dietro nell’angolo del tail, con le punte che spuntano. Davanti dietro le viti, poco girato.', 'Il piede dietro scava e tira, quello davanti accompagna appena. Guarda il grip che torna e blocca.'],
+  fsflip: ['Piedi da kickflip, spalle caricate all’indietro.', 'Apri le spalle, poi frusta. La tavola si ribalta mentre giri: riprendila oltre la metà del giro.'],
+  bsflip: ['Piedi da kickflip, spalle caricate dalla parte del petto.', 'Frusta subito e gira di schiena. La tavola gira con te: chiudila con il piede dietro.'],
+  fsheel: ['Piedi da heelflip, spalle caricate all’indietro.', 'Apri il petto e tira con il tallone: corpo e tavola vanno dalla stessa parte.'],
+  bsheel: ['Piedi da heelflip, spalle caricate dalla parte del petto.', 'Gira di schiena e lascia uscire il tallone. Tieni il peso sopra la tavola.'],
+  hard: ['Piede dietro nell’angolo dal lato dei talloni. Davanti più indietro del kickflip.', 'La tavola si alza quasi in verticale. Apri le gambe e lasciala passare in mezzo.'],
+  bigspin: ['Piedi da 360 shove-it, spalle già caricate.', 'Spazza forte e gira anche tu di 180. La tavola fa il doppio del tuo giro.'],
+  bigflip: ['Piedi da tre flip, spalle già caricate.', 'Tre flip sotto i piedi mentre il corpo gira di 180. Non inseguirla: aspettala sopra.'],
+  fs360: ['Come il frontside 180, ma carica le spalle fino in fondo.', 'Le spalle tirano tutto il giro. Resta raccolto e cerca subito il punto dove atterri.'],
+  bs360: ['Come il backside 180, ma carica le spalle fino in fondo.', 'Testa e spalle guidano. I piedi restano sulle viti fino in fondo.'],
+};
+const PASSI = { prepara: 'Prepara', stacca: 'Stacca', aria: 'In aria', sopra: 'Sopra', esci: 'Esci', atterra: 'Atterra', centro: 'Il trick', rientra: 'Rientra' };
+// i trick che hanno il filmato di Blender in video/<chiave>.mp4. Gli altri si animano in diretta. Lo scrive strumenti/video/pubblica.py
+const FILMATI = 'r-ollie'.split(' ');

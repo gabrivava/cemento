@@ -44,3 +44,11 @@ Lo diventa solo chi si aggiunge a mano, dal pannello di Supabase (SQL Editor), d
     insert into privato.moderatori (utente) select id from auth.users where email = 'EMAIL';
 
 Nell'app compare allora la pagina Moderazione, in Profilo. Vede solo persone, video e spot segnalati. Ogni decisione resta in `privato.registro_mod`.
+
+## Tutorial dei trick
+
+Ogni trick ha un'animazione. Il movimento lo calcola `video/moto.js`, in metri, a partire dalla chiave del trick: vale per tutti, comprese le combo.
+- **In diretta** (`video/diretta.js`, sorgente in `strumenti/video/diretta.js`): three.js con i modelli e i fondali fatti in Blender.
+- **Filmati** (`video/*.mp4`): gli stessi movimenti girati con Blender Cycles, per i trick base e la rampa. `FILMATI` in `dati.js` dice quali ci sono.
+
+Per rifarli: `tex.py` (superfici), `esporta.py` (modelli), `coda.py` (gira i filmati), `pubblica.py` (li mette nell'app). Nollie e switch sono lo specchio di fakie e regular, quindi nella scena non ci sono scritte.
