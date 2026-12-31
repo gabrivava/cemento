@@ -261,6 +261,8 @@ const GRIP = [['Nera', 1, ''], ['Vinaccia', 4, '#7c2038'], ['Notte', 7, '#24407c
 const RUOTE = [['Solo legno', 1, ''], ['Bianche', 2, '#f7f3ea'], ['Rosse', 6, '#cf2744'], ['Verdi', 9, '#2ba077'], ['Blu', 12, '#2f63e2'], ['Arancio', 16, '#f07a22'], ['Nere', 21, '#2e2c2f'], ['Oro', 30, '#dfae38']];
 const TRUCK = [['Alluminio', 1, ''], ['Neri', 4, '#29282b'], ['Bianchi', 9, '#f3f0ea'], ['Rossi', 13, '#c4283f'], ['Blu', 17, '#2c56cc'], ['Bicolore', 22, '#29282b', '#dba62f'], ['Oro', 29, '#dba62f']]; // [nome, livello, colore, colore del corpo se diverso]
 const COLORI = [['Bianco', '#f4f0e6'], ['Nero', '#1c1b1d'], ['Rosso', '#cf2744'], ['Arancio', '#f07a22'], ['Giallo', '#f2bd2c'], ['Verde', '#1f9c6c'], ['Azzurro', '#4fb3e6'], ['Blu', '#2747c4'], ['Viola', '#7a3fc0'], ['Rosa', '#f27aa8']];
+// caratteri della scritta: [nome, peso, famiglia, spessore del bordo]. Quelli in font/ si scaricano solo quando servono
+const CARATTERI = [['Gotico', '800', '"Grenze Gotisch",Georgia,serif', .13], ['Blocco', '900 extra-condensed', 'Archivo,"Arial Narrow",sans-serif', .13], ['Pennarello', '400', '"Permanent Marker",cursive', .12], ['Spray', '400', '"Rubik Spray Paint",sans-serif', .05], ['Colata', '400', '"Rubik Wet Paint",sans-serif', .1], ['Fumetto', '400', 'Bangers,sans-serif', .13], ['Arcade', '400', '"Press Start 2P",monospace', .16], ['Firma', '400', '"Kaushan Script",cursive', .12]];
 // grafiche della tavola: [nome, file, come si guadagna, controllo]. Le prime sono libere.
 const GRAFICHE = [
   ['Nessuna', ''], ['Strisce', 'strisce'], ['Scacchi', 'scacchi'], ['Onde', 'onde'],
