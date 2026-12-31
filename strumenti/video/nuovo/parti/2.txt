@@ -21,7 +21,7 @@ V v-feeble-revert
 V v-nosegrind-f
 V v-tailslide-f
 V v-varialfakie
-V v-shove-tail
+V v-bigspin-tail
 V v-crook-f
 V v-axle-shove
 V v-nosegrind-b

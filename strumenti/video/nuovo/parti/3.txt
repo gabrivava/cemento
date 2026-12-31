@@ -7,7 +7,6 @@ V v-heel-rock
 V v-bsflip
 V v-tailslidef-revert
 V v-noseblunt
-V v-shove-disaster
 V v-50-shove
 V v-kick-nose
 V v-varial-rock
