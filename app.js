@@ -349,11 +349,11 @@ V.inizio = () => ({ c: 'grip', senza: true, h: `<div style="display:flex;justify
 /* ---------- il tuo park: uno skatepark in 3D dipinto con le bombolette, con i numeri sulle strutture ---------- */
 // immagini già pronte in img/park-*: il park intero e ogni struttura da sola. [scritta, nome, dove sta il numero, contorno da toccare], in percentuale
 const PARK = {
-  V: ['in rampa', 'Rampa', [37.7, 14.6], '1.5,15.5 64.5,9.3 67.6,12.8 67.8,13.2 72.8,41.0 6.9,49.0 6.7,47.9 6.4,46.9 3.3,31.6 1.9,20.0 1.5,15.6'],
-  R: ['sul rail', 'Rail', [26.6, 47.0], '8.5,48.2 8.6,47.8 8.8,47.6 8.9,47.5 9.1,47.3 9.9,47.3 42.3,49.2 42.8,49.3 43.1,49.7 43.2,50.1 43.2,50.3 41.4,56.8 16.2,60.1 12.2,60.6 8.5,48.3'],
-  B: ['sul box', 'Box', [64.8, 46.5], '49.5,45.3 50.2,45.2 75.7,42.3 80.5,49.8 80.7,50.3 80.7,50.8 79.7,57.4 53.1,60.9 49.6,52.4 49.5,45.8'],
-  M: ['sul manual pad', 'Manual pad', [38.8, 62.8], '11.5,64.0 46.7,59.5 49.9,66.9 50.0,67.2 50.0,67.8 49.6,71.0 13.6,76.0 11.8,67.7'],
-  F: ['a terra', 'Flat', [85.9, 78.0], '34.8,74.4 85.3,67.3 92.3,79.7 39.0,87.7'],
+  V: ['in rampa', 'Rampa', [42.4, 31.5], '11.3,26.1 11.4,22.8 67.0,18.7 70.0,21.6 75.3,46.2 75.2,46.3 13.8,52.6 13.7,51.8 11.3,26.5'],
+  R: ['sul rail', 'Rail', [26.8, 52.6], '11.8,58.0 12.0,57.8 58.1,52.8 58.3,52.8 58.5,53.0 58.5,53.4 55.1,59.4 18.1,63.7 16.9,63.8 12.0,58.5 11.8,58.3'],
+  B: ['sul box', 'Box', [73.8, 56.6], '54.1,61.1 88.8,57.1 89.1,57.4 92.6,62.1 92.8,62.5 92.8,63.1 92.1,67.0 56.4,71.6 54.2,65.8 54.1,61.7'],
+  M: ['sul manual pad', 'Manual pad', [29.5, 75], '8.8,76.2 56.3,70.2 62.3,85.2 62.4,85.6 62.4,86.0 62.2,87.9 9.5,95.5 9.0,93.2 8.8,76.5'],
+  F: ['a terra', 'Flat', [82.0, 78.2], '59.1,73.1 95.1,68.5 106.9,84.7 66.3,90.8'],
 };
 let parkS = '';
 const delPark = (w) => Object.keys(S.fatti).filter((k) => mondo(k) === w).sort((a, b) => S.fatti[b] - S.fatti[a]);
@@ -361,7 +361,7 @@ function prossimoIn(w) { const l = NODI.filter((n) => mondo(n.ks[0]) === w && !n
 function parkH() {
   const sp = specS.filter(fatto).length, W = Object.keys(PARK), D = Object.fromEntries(W.map((w) => [w, delPark(w)])), su = PARK[parkS] ? parkS : '', pezzo = (w, c) => `<img class="${c}" src="img/park-${w}.webp" alt="" aria-hidden="true">`;
   return `<section class="manif park"><span class="nastro">Il tuo park</span><div class="scena"><img src="img/park-tutto.webp" alt="Uno skatepark con rampa, rail, box, manual pad e flat">${W.filter((w) => !D[w].length && w !== su).map((w) => pezzo(w, 'grigio')).join('')}${su ? pezzo(su, D[su].length ? 'acceso' : 'acceso grigio') : ''}
-<svg viewBox="0 0 100 100" preserveAspectRatio="none">${W.map((w) => `<polygon points="${PARK[w][3]}" data-a="park" data-k="${w}" role="button" tabindex="0" aria-pressed="${w === su}" aria-label="${D[w].length} trick ${PARK[w][0]}"/>`).join('')}</svg>${W.map((w) => `<b class="numG ${D[w].length ? '' : 'nulla'}" aria-hidden="true" style="left:${PARK[w][2][0]}%;top:${PARK[w][2][1]}%;--c:${COL[w]}">${D[w].length}</b>`).join('')}</div>
+<svg viewBox="0 0 100 100" preserveAspectRatio="none">${W.map((w) => `<polygon points="${PARK[w][3]}" data-a="park" data-k="${w}" role="button" tabindex="0" aria-pressed="${w === su}" aria-label="${D[w].length} trick ${PARK[w][0]}"/>`).join('')}</svg>${W.map((w) => `<b class="numG ${D[w].length ? '' : 'nulla'} ${w === su ? 'su' : ''}" data-a="park" data-k="${w}" aria-hidden="true" style="left:${PARK[w][2][0]}%;top:${PARK[w][2][1]}%;--c:${COL[w]}"><i>${D[w].length}</i>${PARK[w][1]}</b>`).join('')}</div>
 ${su ? dettagliP(su, D[su]) : `<p class="legP">${Object.keys(S.fatti).length ? 'I numeri sono i trick che hai chiuso su ogni struttura. Toccane una per i dettagli.' : 'Le strutture sono grigie: chiudi un trick e la sua si colora.'}${sp ? ` <a href="#speciali">Più ${sp} ${sp === 1 ? 'speciale' : 'speciali'}, fuori dal park.</a>` : ''}</p>`}</section>`;
 }
 document.addEventListener('keydown', (e) => { const p = e.target.closest?.('.scena polygon'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); A.park(p.dataset.k); } });
@@ -997,7 +997,7 @@ const A = {
   filtro: (k) => { filtro = k; vai(); }, chiudit: () => chiudiScheda(), nodo: (k) => { if (schedaA && sel === +k) return chiudiScheda(); schedaA = true; sel = +k; latoS = Math.max(0, NODI[sel].ks.findIndex((x) => !fatto(x))); vai(); apriScheda(); }, latos: (k) => { latoS = +k; vai(); },
   stadio: (k, d) => { const era = vicino(k) ? 'vicino' : inProva(k) ? 'provo' : ''; delete S.vic[k]; S.prova = S.prova.filter((x) => x !== k); if (era !== d.d) { S.prova.push(k); if (d.d === 'vicino') S.vic[k] = Date.now(); } salva(); vai(); },
   salta: (k) => { schedaA = false; const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
-  park: (k) => { parkS = parkS === k ? '' : k; vai(); $(`.scena [data-k="${k}"]`)?.focus({ preventScroll: true }); }, parkv: (k) => { S.linea = k === 'V' ? 'V' : 'S'; filtroV = 'T'; filtro = k === 'V' ? 'T' : k; racV = 'trick'; racF = 'tutti'; salva(); location.hash = 'raccolta'; },
+  park: (k) => { parkS = parkS === k ? '' : k; vai(); $(`.scena polygon[data-k="${k}"]`)?.focus({ preventScroll: true }); }, parkv: (k) => { S.linea = k === 'V' ? 'V' : 'S'; filtroV = 'T'; filtro = k === 'V' ? 'T' : k; racV = 'trick'; racF = 'tutti'; salva(); location.hash = 'raccolta'; },
   menu: () => { if (menuSu) chiudiMenu(); else apriMenu(); },
   spunta: (k) => { if (fatto(k)) riapri(k); else { oggiSkato(k); chiudi(k); if (dove()[0] === 'trick') scrollTo(0, 0); } vai(); },
   riapri: (k) => { riapri(k); vai(); }, indietro: () => { if (passi > 0) history.back(); else location.hash = 'albero'; },

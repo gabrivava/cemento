@@ -18,7 +18,7 @@ Collega il progetto con `ONLINE` in `dati.js`: la chiave è quella pubblica, i p
 
 ## Il park in Home
 
-Le immagini `img/park-*.webp` nascono da un modello 3D: `strumenti/park` contiene la scena (three.js) e gli script per rifarle. Servono solo a chi le vuole cambiare: l'app usa le immagini già pronte.
+Le immagini `img/park-*.webp` nascono da un modello 3D: `strumenti/park` contiene la scena (three.js, misure in metri) e gli script per rifarle. Servono solo a chi le vuole cambiare: l'app usa le immagini già pronte.
 
 ## Profilo finto
 
