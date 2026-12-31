@@ -1,0 +1,792 @@
+'use strict';
+{
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const app = $('#app'), nav = $('#nav');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const cap = (s) => s && s[0].toUpperCase() + s.slice(1);
+const giorno = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const data = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+const caso = (a) => a[Math.floor(Math.random() * a.length)];
+
+// usura: la tavola si rovina con gli slide, i truck con i grind, le ruote con tutto. Il livello preso su quella tavola la accelera.
+// zona: [grind o slide che la consumano, punteggi dei quattro gradi, alto, basso (parti dell'altezza)]
+const ZONE = {
+  nose: [['nose', 'nb'], [1, 5, 9, 14], 0, .2], centro: [['board', 'lip'], [1, 6, 12, 18], .2, .8], tail: [['tail', 'blunt'], [1, 5, 9, 14], .8, 1],
+  davanti: [['5050', 'ng', 'crook', 'over'], [1, 8, 16, 26], .13, .32], dietro: [['5050', '50', 'smith', 'feeble'], [1, 8, 16, 26], .68, .87],
+};
+const GRADI = { nose: 4, centro: 4, tail: 4, davanti: 4, dietro: 4, ruote: 3 }, G_RUOTE = [12, 35, 70];
+/* ---------- dati salvati ---------- */
+const CH = 'cemento';
+const NUOVO = () => ({ v: 1, u: 0, nome: '', goofy: false, fatti: {}, prove: {}, prova: [], stk: {}, tav: [], sett: null, vinte: 0, giocate: 0, sk: null, extra: 0, ses: null, diario: [], lin: null, linee: 0, dado: 'so', legno: 0, grip: 0, ruote: 0, graf: 0, col: 4, scritta: '', colS: 0, foto: 0, truck: 0, nata: 0, lvn: 1, usi: {}, muro: [], crew: null });
+const PEZZI = { legno: LEGNI, grip: GRIP, ruote: RUOTE, truck: TRUCK, graf: GRAFICHE, col: COLORI, colS: COLORI };
+const okTav = (l) => (Array.isArray(l) ? l : []).filter((s) => s && FOGLIO.includes(s.k) && [s.x, s.y, s.g, s.z].every(Number.isFinite));
+const okPezzi = (o, da = {}) => { for (const k in PEZZI) o[k] = Number.isInteger(da[k]) && PEZZI[k][da[k]] ? da[k] : NUOVO()[k]; o.scritta = typeof da.scritta === 'string' ? da.scritta.slice(0, 14) : ''; o.foto = Number.isFinite(da.foto) ? da.foto : 0; return o; };
+const pulisci = (x) => {
+  const n = NUOVO(); if (!x || typeof x !== 'object') return n;
+  for (const k in n) if (typeof x[k] === typeof n[k] || n[k] === null) n[k] = x[k] ?? n[k];
+  for (const k in n.fatti) if (!valida(k) || !Number.isFinite(n.fatti[k])) delete n.fatti[k];
+  for (const k in n.prove) if (!valida(k) || !Array.isArray(n.prove[k])) delete n.prove[k];
+  n.prova = (Array.isArray(n.prova) ? n.prova : []).filter(valida); n.tav = okTav(n.tav);
+  for (const k in n.stk) if (!FOGLIO.includes(k)) delete n.stk[k];
+  if (n.sett && !(Array.isArray(n.sett.ks) && n.sett.ks.every(valida))) n.sett = null;
+  const conti_ = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  for (const k of ['extra', 'linee', 'vinte', 'giocate']) if (!Number.isFinite(n[k]) || n[k] < 0) n[k] = 0;
+  okPezzi(n, n); if (!Number.isFinite(n.nata) || n.nata < 0) n.nata = 0; if (!Number.isInteger(n.lvn) || n.lvn < 1) n.lvn = 1;
+  const usi = {}; for (const z of [...Object.keys(ZONE), 'tot']) if (Number.isFinite(n.usi?.[z]) && n.usi[z] > 0) usi[z] = n.usi[z]; n.usi = usi;
+  if (n.crew) { const c = n.crew, o = (q) => q && TIPI[q.t] && typeof q.id === 'string' && Number.isFinite(q.n) && q.n > 0 && [0, 1, 2].includes(q.q) && (q.t !== 'k' || valida(q.k)) ? { id: q.id, t: q.t, n: q.n, q: q.q, ...(q.t === 'k' ? { k: q.k } : {}) } : null; n.crew = { prova: c.prova !== false, n: typeof c.n === 'string' && c.n.trim() ? c.n.slice(0, 18) : 'Cemento Crew', presi: (Array.isArray(c.presi) ? c.presi : []).filter((x) => typeof x === 'string').slice(-60), pari: Number.isFinite(c.pari) && c.pari > 0 ? c.pari : 12, duelli: (Array.isArray(c.duelli) ? c.duelli : []).filter((d) => d && Number.isFinite(d.t) && valida(d.mio) && valida(d.suo) && FINTI.some((f) => f.n.toLowerCase() === d.chi)).slice(-30).map((d) => ({ t: d.t, chi: d.chi, mio: d.mio, suo: d.suo, ...(['vinta', 'persa', 'pari'].includes(d.e) ? { e: d.e } : {}) })), ob: Object.fromEntries(['s', 'm'].map((p) => [p, { g: o(c.ob?.[p]?.g), io: o(c.ob?.[p]?.io) }])) }; }
+  n.muro = (Array.isArray(n.muro) ? n.muro : []).filter((m) => m && [m.id, m.nata, m.fine].every(Number.isFinite)).map((m) => { const u = {}; for (const z in GRADI) u[z] = Number.isInteger(m.u?.[z]) ? Math.min(GRADI[z], Math.max(0, m.u[z])) : 0; return okPezzi({ id: m.id, nata: m.nata, fine: m.fine, tav: okTav(m.tav), u }, m); });
+  if (n.ses && !(Array.isArray(n.ses.ks) && n.ses.ks.length === 3 && n.ses.ks.every(valida) && Number.isFinite(n.ses.t) && conti_(n.ses.l) && Array.isArray(n.ses.n))) n.ses = null;
+  n.diario = (Array.isArray(n.diario) ? n.diario : []).filter((d) => d && ['t', 'min', 'ok', 'giu', 'pt'].every((k) => Number.isFinite(d[k])) && Array.isArray(d.n)).map((d) => ({ ...d, n: d.n.filter(valida) }));
+  if (n.lin && !(Array.isArray(n.lin.ks) && n.lin.ks.length && n.lin.ks.every(valida) && Number.isInteger(n.lin.i) && n.lin.i >= 0 && n.lin.i <= n.lin.ks.length && Number.isInteger(n.lin.g))) n.lin = null;
+  if (n.sk) { const g = n.sk.g; n.sk = Array.isArray(g) && g.length > 1 && g.every((q) => q && typeof q.n === 'string' && Number.isInteger(q.l) && q.l >= 0 && q.l < 6) ? { g: g.map((q) => ({ n: q.n, l: q.l })), st: (Array.isArray(n.sk.st) ? n.sk.st : []).filter((i) => g[i]) } : null; }
+  return n;
+};
+let S, nuvola = null, timer, inCorso = false, ancora = false;
+const leggi = () => { try { return JSON.parse(localStorage.getItem(CH)); } catch { return null; } };
+function salva() {
+  S.u = Date.now();
+  try { localStorage.setItem(CH, JSON.stringify(S)); } catch { /* memoria piena o bloccata */ }
+  if (nuvola) { clearTimeout(timer); timer = setTimeout(manda, 900); }
+}
+const ricorda = (u) => { try { localStorage.setItem(CH + '-sync', u); } catch { /* niente */ } };
+async function manda() {
+  if (inCorso) { ancora = true; return; }
+  inCorso = true;
+  try { const c = JSON.parse(JSON.stringify(S)); await nuvola.set(c); ricorda(c.u); } catch { avviso('Salvato solo su questo telefono'); }
+  inCorso = false; if (ancora) { ancora = false; manda(); }
+}
+// Dentro claude.ai i progressi si salvano anche nello spazio privato di chi la usa.
+async function collega() {
+  if (!window.claude?.use) return;
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const doc = db.doc('data/users/' + id + '/stato'); let snap = await doc.get();
+    if (!snap.exists && snap.metadata?.fromCache) return;
+    if (snap.exists) {
+      const r = pulisci(JSON.parse(JSON.stringify(snap.data()))), mio = S;
+      let ult = 0; try { ult = +localStorage.getItem(CH + '-sync') || 0; } catch { /* niente */ }
+      if (!mio.u || mio.u === ult) S = r; // qui niente di nuovo: vale quello salvato online
+      else if (r.u !== ult) { // cambiati tutti e due: unisce, senza perdere trick chiusi
+        const [a, b] = r.u > mio.u ? [r, mio] : [mio, r];
+        S = { ...a, fatti: { ...b.fatti, ...a.fatti }, stk: { ...b.stk, ...a.stk }, prove: { ...b.prove, ...a.prove }, muro: [...b.muro.filter((m) => !a.muro.some((q) => q.id === m.id)), ...a.muro].sort((p, q) => p.id - q.id), u: Date.now() };
+      }
+    }
+    nuvola = doc;
+    if (S.u) { try { localStorage.setItem(CH, JSON.stringify(S)); } catch { /* niente */ } if (!snap.exists || S.u !== snap.data().u) manda(); else ricorda(S.u); }
+    sel = null; vai();
+  } catch { /* resta il salvataggio sul telefono */ }
+}
+
+/* ---------- trick ---------- */
+const spec = Object.fromEntries(SPECIALI.flatMap(([f, o]) => Object.entries(o).map(([k, v]) => ['sp-' + k, [...v, f]])));
+const pz = (k) => { const [s, i, g = '', l = '', o = ''] = k.split('-'); return { s, i, g, l, o }; };
+const grd = (g) => GRIND[g.slice(1)] || MAN[g];
+const mondo = (k) => { if (k.startsWith('sp-')) return 'S'; const { g } = pz(k); return !g ? 'F' : MAN[g] ? 'M' : g[0] === 'r' ? 'R' : 'B'; };
+function valida(k) {
+  if (typeof k !== 'string') return false; if (k.startsWith('sp-')) return !!Object.hasOwn(spec, k);
+  const p = k.split('-'), h = Object.hasOwn; if (!h(STANCE, p[0]) || !h(ENTRATE, p[1] || '')) return false; if (p.length === 2) return true;
+  const man = h(MAN, p[2]); return p.length === 5 && h(USCITE, p[4]) && (man ? p[3] === '' : /^[rb]/.test(p[2]) && h(GRIND, p[2].slice(1)) && (p[3] === 'f' || p[3] === 'b'));
+}
+function nome(k) {
+  if (spec[k]) return spec[k][0]; if (SOPRANNOMI[k]) return SOPRANNOMI[k];
+  const { s, i, g, l, o } = pz(k), n = [];
+  if (s !== 'r') n.push(STANCE[s][0]);
+  if (!g || i !== 'ollie') n.push(ENTRATE[i][0]);
+  if (g) n.push((l ? (l === 'f' ? 'frontside ' : 'backside ') : '') + grd(g)[0]);
+  let t = n.join(' ').toLowerCase(); if (g && o !== 'roll') t += ', ' + USCITE[o][0].toLowerCase();
+  return cap(t);
+}
+const icone = (k) => { if (spec[k]) return [k.slice(3)]; const { i, g, o } = pz(k); return !g ? [i] : i === 'ollie' && o === 'roll' ? [g] : [i, g, o]; };
+const combo = (k) => { const { i, g, o } = pz(k); return !!g && (i !== 'ollie' || o !== 'roll'); };
+function forza(k) {
+  if (spec[k]) return 5; const { s, i, g, o } = pz(k);
+  return STANCE[s][1] + (g ? (i === 'ollie' ? 0 : ENTRATE[i][1]) + grd(g)[1] + USCITE[o][1] : ENTRATE[i][1]);
+}
+const punti = (k) => { const f = forza(k); return Math.round(f * f * 1.6 + 10); };
+const diff = (k) => Math.min(10, Math.max(1, Math.round(forza(k) / 1.8)));
+const serve = (l) => 10 * (l - 1) ** 2, livello = (p) => Math.floor(Math.sqrt(p / 10)) + 1;
+const fatto = (k) => Object.hasOwn(S.fatti, k);
+const nodoOk = (n) => n.ks.some(fatto);
+NODI.forEach((n) => { n.t ||= nome(n.ks[0]); });
+// pezzi che servono per una combo
+function manca(k, F = Object.keys(S.fatti)) {
+  const { i, g, o } = pz(k), out = [];
+  if (!combo(k)) return out;
+  const v = (kk, t) => { if (!F.some((x) => { const p = pz(x); return kk(p); })) out.push(t); };
+  if (i !== 'ollie') v((p) => p.i === i || p.o === i, ENTRATE[i][0]);
+  v((p) => p.g === g, grd(g)[0]);
+  if (o !== 'roll') v((p) => p.i === o || p.o === o || o === 'bs180' && p.i === 'fs180', o === 'bs180' ? '180' : ENTRATE[o][0]);
+  return out;
+}
+function conti() {
+  const x = { tot: 0, combo: 0, pt: 0, st: { r: 0, f: 0, n: 0, s: 0 }, w: { F: 0, R: 0, B: 0, M: 0, S: 0 }, alba: 0, fonda: 0, notte: 0, sett: S.sett?.vinte || 0, vinte: S.vinte, giocate: S.giocate, cadute: 0, best: null, ha: fatto };
+  const g = new Set(), u = new Set(), dd = new Set(), cd = {};
+  for (const k in S.fatti) {
+    const t = S.fatti[k], h = new Date(t).getHours(), p = pz(k); x.tot++; x.pt += punti(k); x.w[mondo(k)]++; dd.add(giorno(t));
+    if (h < 5) x.fonda++; else if (h < 8) x.alba++; if (h >= 21 || h < 5) x.notte++;
+    if (spec[k]) continue; x.st[p.s]++;
+    if (p.g && GRIND[p.g.slice(1)]) g.add(p.g.slice(1));
+    if (combo(k)) { x.combo++; if (p.o !== 'roll') u.add(p.o); cd[giorno(t)] = (cd[giorno(t)] || 0) + 1; if (!x.best || punti(k) > punti(x.best)) x.best = k; }
+  }
+  for (const k in S.prove) { const v = S.prove[k]; x.cadute += v[1] || 0; (v[2] || []).forEach((d) => dd.add(d)); }
+  x.pt += S.extra; for (const d of S.diario) dd.add(giorno(d.t));
+  x.grind = g.size; x.uscite = u.size; x.giorni = dd.size; x.comboDi = Math.max(0, ...Object.values(cd)); x.sp = x.w.S; x.lv = livello(x.pt); return x;
+}
+const nodoDi = (k) => NODI.findIndex((n) => n.ks.includes(k));
+/* ---------- quali combo sono alla tua altezza ---------- */
+const GIRI = ['fs180', 'bs180', 'fs360', 'bs360', 'fsflip', 'bsflip', 'fsheel', 'bsheel'], NELL_ALBERO = new Set(NODI.filter((n) => n.combo).flatMap((n) => n.ks));
+// combinazioni che nessuno fa davvero: non si propongono (chi vuole se le costruisce)
+const sensata = (i, g, o) => !(GIRI.includes(i) && !['5050', '50', 'ng', 'manual', 'nmanual'].includes(MAN[g] ? g : g.slice(1))) && !(['bigspin', 'bigflip'].includes(i) && !(MAN[g] || g.slice(1) === 'board')) && !(i === 'fshove' && o === 'shove') && !(i === 'shove' && o === 'fshove');
+function quelloCheSai(F = Object.keys(S.fatti)) { // pezzi già chiusi, anche dentro una combo
+  const t = {}, g = new Set(), semplici = [], comb = [];
+  for (const k of F) { if (spec[k]) continue; const p = pz(k), f = forza(k); (t[p.s] ||= new Set()).add(p.i); if (p.g) { g.add(p.g + '-' + p.l); g.add(p.s + '-' + p.g + '-' + p.l); if (p.o !== 'roll') (t.r ||= new Set()).add(p.o); (t[p.s] ||= new Set()).add('ollie'); } (combo(k) ? comb : semplici).push(f); }
+  if (t.r?.has('fs180')) t.r.add('bs180out'); if (t.r?.has('bs180')) t.r.add('bs180out');
+  const media = (a, base) => { const v = [...a].sort((x, y) => y - x).slice(0, 3); while (v.length < 3) v.push(base); return (v[0] + v[1] + v[2]) / 3; };
+  const solo = media(semplici, 1); return { t, g, solo, mano: Math.max(4, Math.min(solo, 5 + comb.length / 2), media(comb, 4)), n: F.length };
+}
+// tutte le combo fatte con pezzi che sai e non troppo sopra la tua mano: { k, f }
+let ricordo = {};
+function pozzo(F) {
+  const id = F ? '' : Object.keys(S.fatti).join(); if (id && ricordo.id === id) return ricordo.v;
+  const q = quelloCheSai(F), out = [], tetto = q.mano + 3;
+  for (const s in q.t) for (const i of q.t[s]) {
+    if (!ENTRATE[i]) continue; const f1 = STANCE[s][1] + (i === 'ollie' ? 0 : ENTRATE[i][1]); if (f1 >= tetto) continue;
+    for (const gl of q.g) {
+      const p = gl.split('-'); if (p.length === 3) continue; const [g, l] = p, f2 = f1 + grd(g)[1]; if (f2 > tetto || s !== 'r' && !q.g.has(s + '-' + gl)) continue;
+      for (const o in USCITE) { if (i === 'ollie' && o === 'roll' || o !== 'roll' && !q.t.r?.has(o === 'bs180' ? 'bs180out' : o) || !sensata(i, g, o)) continue; const f = f2 + USCITE[o][1]; if (f <= tetto) out.push({ k: [s, i, g, l, o].join('-'), f }); }
+    }
+  }
+  const v = { ...q, c: out }; if (id) ricordo = { id, v }; return v;
+}
+const FASCE = { facile: ['Facile', 'Per scaldarti'], giusta: ['Giusta', 'Alla tua altezza'], tosta: ['Tosta', 'Un passo oltre'] };
+const fascia = (f, mano) => f <= mano ? 'facile' : f <= mano + 1.5 ? 'giusta' : f <= mano + 3 ? 'tosta' : '';
+const sorte = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296; }; // sempre uguale per lo stesso testo
+function scegli(l, n, seme) { // le migliori, tutte diverse tra loro
+  const out = [], v = l.map((c) => ({ ...c, p: pz(c.k), r: sorte(seme + c.k) + (NELL_ALBERO.has(c.k) ? .5 : 0) }));
+  while (out.length < n && v.length) { let b = 0, bv = -9; v.forEach((c, i) => { const x = c.r - out.reduce((a, q) => a + (q.p.g === c.p.g ? .5 : 0) + (q.p.i === c.p.i ? .25 : 0) + (q.p.o === c.p.o ? .25 : 0), 0); if (x > bv) { bv = x; b = i; } }); out.push(v.splice(b, 1)[0]); } return out.map((c) => c.k);
+}
+// è adatto a te adesso? vale per trick singoli e combo
+const adatto = (k, F) => { const q = F ? quelloCheSai(F) : pozzo(); return combo(k) ? !manca(k, F).length && forza(k) <= q.mano + 3 : forza(k) <= Math.max(3, q.solo + 2); };
+function prossimi(n) {
+  const out = [], q = pozzo(), add = (k) => { if (out.length < n && k && !fatto(k) && !out.includes(k)) out.push(k); };
+  for (const m of NODI) if (!nodoOk(m) && (!m.combo || !manca(m.ks[0]).length && forza(m.ks[0]) <= q.mano + 3)) add(m.ks[0]);
+  for (const m of NODI) if (nodoOk(m)) m.ks.forEach(add);
+  if (out.length < n) scegli(q.c.filter((c) => !fatto(c.k)), n, giorno(Date.now())).forEach(add);
+  return out;
+}
+function aCaso() { // combo fatta con pezzi che sai già, alla tua altezza. null se i pezzi non bastano ancora
+  const q = pozzo(), v = q.c.filter((c) => !fatto(c.k)), g = v.filter((c) => c.f <= q.mano + 1.5 && c.f > q.mano - 3); return (g.length ? caso(g) : v.length ? caso(v) : { k: null }).k;
+}
+// cosa imparare per aprire più combo nuove
+function apre() {
+  const q = pozzo(), F = Object.keys(S.fatti), ho = new Set(q.c.map((c) => c.k)), v = NODI.filter((m) => !m.combo && !nodoOk(m) && forza(m.ks[0]) <= Math.max(3, q.solo + 1.5)).slice(0, 14);
+  return v.map((m) => ({ k: m.ks[0], n: pozzo([...F, m.ks[0]]).c.filter((c) => !ho.has(c.k)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
+}
+
+/* ---------- azioni ---------- */
+const coda = [];
+function oggiSkato(k) { const v = S.prove[k] ||= [0, 0, []]; v[2] ||= []; const d = giorno(Date.now()); if (!v[2].includes(d)) v[2].push(d); return v; }
+function chiudi(k, zitto) {
+  if (fatto(k)) return; const prima = conti().lv, gPrima = GRAFICHE.map((g, i) => haGraf(i)); S.fatti[k] = Date.now(); if (S.ses && !S.ses.n.includes(k)) S.ses.n.push(k); S.prova = S.prova.filter((x) => x !== k);
+  if (S.sett?.ks[0] === k && combo(k) && !S.sett.presa) { S.sett.presa = true; S.sett.vinte = (S.sett.vinte || 0) + 1; }
+  const x = conti(); controlla(x); salva();
+  const g = GRAFICHE.find((q, i) => !gPrima[i] && haGraf(i)); if (g) setTimeout(avviso, zitto ? 0 : 2700, `Grafica sbloccata: ${g[0]}`);
+  if (!zitto) avviso(x.lv > prima ? `Livello ${x.lv}! +${punti(k)} punti` : `${nome(k)}: +${punti(k)} punti`);
+}
+function riapri(k) { if (S.ses) S.ses.n = S.ses.n.filter((x) => x !== k); delete S.fatti[k]; if (S.prove[k]) S.prove[k][0] = 0; salva(); }
+function segna(k, giu) { // una prova: chiusa o caduta
+  if (!giu) { const g = pz(k).g.slice(1), u = S.usi; u.tot = (u.tot || 0) + 1; for (const z in ZONE) if (ZONE[z][0].includes(g)) u[z] = (u[z] || 0) + 1; }
+  const v = oggiSkato(k); v[giu]++; if (!fatto(k) && !S.prova.includes(k)) S.prova.push(k);
+  if (S.ses) (S.ses.l[k] ||= [0, 0])[giu]++; return v;
+}
+function controlla(x = conti()) { obiettiviFatti(); duelliFatti(); for (const k in STICKER) if (!S.stk[k] && STICKER[k][2](x)) { S.stk[k] = Date.now(); coda.push(k); } premio(); }
+let tAvv; function avviso(t) { const a = $('#avviso'); a.textContent = t; a.hidden = false; clearTimeout(tAvv); tAvv = setTimeout(() => { a.hidden = true; }, 2600); }
+function premio() {
+  const p = $('#premio'); if (!p.hidden || !coda.length) return; const k = coda.shift(); p.classList.remove('cart');
+  p.innerHTML = `<h2 class="go" style="font-size:66px">${STICKER[k][0]}</h2><div style="display:flex;justify-content:center">${sk(k, 290)}</div><p style="font-size:18px;font-weight:700">${STICKER[k][1]}: fatto. Lo sticker è tuo.</p><div class="riga"><button class="b c" data-a="attacca" data-k="${k}">Attaccalo</button><button class="b" data-a="dopo">Dopo</button></div>`;
+  p.hidden = false; $('.b', p).focus();
+}
+function attacca(k) { S.tav.push({ k, x: .3 + Math.random() * .4, y: .55 + Math.random() * 2.7, g: Math.round(Math.random() * 40 - 20), z: .36 }); scelto = S.tav.length - 1; salva(); }
+
+/* ---------- pezzi di interfaccia ---------- */
+const th = (k, z, c = '') => { const i = Math.max(0, ICONE.indexOf(k)); return `<span class="th ${c}" style="--z:${z}px;--x:${i % 8};--y:${i >> 3}" aria-hidden="true"></span>`; };
+const sk = (k, z, c = '') => { const i = FOGLIO.indexOf(k); return `<span class="sk ${c}" style="--z:${z}px;--x:${i % 6};--y:${Math.floor(i / 6)}" aria-hidden="true"></span>`; };
+const tri = (k, z) => `<span class="tri">${icone(k).map((i, n) => `<span style="margin-left:${n ? -z * .1 : 0}px">${th(i, z)}</span>`).join('')}</span>`;
+const sv = (p, z = 22, w = 3) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const SW = { F: '<circle cx="12" cy="12" r="7"/>', R: '<path d="M2 9H22M6 9V18M18 9V18"/>', B: '<path d="M3 8H21V17H3Z" fill="currentColor"/>', M: '<path d="M3 15L20 6"/><circle cx="7" cy="17.500" r="2.200" fill="currentColor"/><circle cx="17" cy="12" r="2.200" fill="currentColor"/>', S: '<path d="M12 3L20 12L12 21L4 12Z"/>' };
+const SPUNTA = '<path d="M5 13L10 18L19 7"/>', SX = '<path d="M15 5L8 12L15 19"/>', DX = '<path d="M9 5L16 12L9 19"/>';
+const et = (k) => { const w = mondo(k); return `<span class="et ${w}">${sv(SW[w], 17)}${w === 'S' ? 'Speciale' : MONDI[w]}</span>`; };
+const ind = (h, t) => `<a class="ind" href="#${h}">${sv(SX)}${t}</a>`;
+const barra = (p, c = 'var(--k)') => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, p))}%;background:${c}"></i></div>`;
+function dg(tipo, l, z) { // skater visto dall'alto, va verso l'alto
+  const f = l === 'f', ln = f ? '#161412' : '#fff', K = '#161412', x = f ? 101 : 19;
+  const ob = tipo === 'g' ? `<rect x="${x - 7}" y="8" width="14" height="104" rx="3" fill="#B8173F" stroke="${K}" stroke-width="3"/><path d="M60 20V5M54 11L60 5L66 11" fill="none" stroke="${ln}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>` : `<g${f ? '' : ' transform="matrix(-1 0 0 1 120 0)"'}><path d="M98 78A42 42 0 1 0 34 94M34 94L20 91M34 94L36 79" fill="none" stroke="${ln}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const gam = 'M58 42Q74 40 78 50M58 80Q74 82 78 72';
+  return `<svg class="dg" width="${z}" height="${z}" viewBox="0 0 120 120" aria-hidden="true" style="background:${f ? '#E9E1CF' : '#4A4641'};${S.goofy ? 'transform:scaleX(-1)' : ''}">${ob}<rect x="50" y="26" width="20" height="70" rx="10" fill="#d9ae74" stroke="${K}" stroke-width="3"/><path d="${gam}" fill="none" stroke="${K}" stroke-width="10" stroke-linecap="round"/><path d="${gam}" fill="none" stroke="#f0b48c" stroke-width="5" stroke-linecap="round"/><ellipse cx="58" cy="61" rx="12" ry="23" fill="#fff" stroke="${K}" stroke-width="3"/><path d="M66 52H79Q82 61 79 70H66Z" fill="#C4450C" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><circle cx="61" cy="61" r="11" fill="#C4450C" stroke="${K}" stroke-width="3"/></svg>`;
+}
+/* ---------- la tavola, dipinta a strati ---------- */
+const MT = 0.12062256809338522; // quanto sporge ai lati della tavola
+const RAP = 3.7782101167315174; // proporzioni della tavola
+const SLIDE = ['nose', 'centro', 'tail'], ASSI = ['davanti', 'dietro'];
+function usura() {
+  const u = {}, F = Object.keys(S.fatti).filter((k) => S.fatti[k] >= S.nata), g = F.map((k) => pz(k).g.slice(1)), piu = Math.max(0, conti().lv - S.lvn) / 4; // slice: senza la lettera di rail o box
+  for (const z in ZONE) { const n = g.filter((q) => ZONE[z][0].includes(q)).length + (S.usi[z] || 0) / 4; u[z] = n ? ZONE[z][1].filter((q) => n + piu >= q).length : 0; }
+  const n = F.length + (S.usi.tot || 0) / 4; u.ruote = G_RUOTE.filter((q) => n >= q).length; return u;
+}
+const pezzi = (o) => okPezzi({}, o), attuale = () => ({ ...pezzi(S), tav: S.tav, u: usura() });
+const rotta = () => [usura(), ...S.muro.map((m) => m.u)].some((u) => SLIDE.some((z) => u[z] === 4));
+const haGraf = (i) => !GRAFICHE[i][3] || GRAFICHE[i][3](conti(), rotta);
+const imm = {}, pronta = {};
+const carica = (f) => imm[f] ||= new Promise((ok, no) => { const i = new Image(), via = () => { delete imm[f]; no(new Error(f)); }; i.onload = () => { pronta[f] = i; ok(i); }; i.onerror = via; if (f.startsWith('foto:')) conV('readonly', (s) => s.get(+f.slice(5)), 'f').then((v) => { if (v) i.src = URL.createObjectURL(v.b); else { pronta[f] = null; ok(null); } }).catch(via); else i.src = 'img/' + f; });
+function immagini(t) {
+  const l = ['tavola.webp', 'sheet.webp'], u = t.u || {}; if (t.graf || t.scritta || t.foto) l.push('ombra.webp'); if (t.graf) l.push(`g-${GRAFICHE[t.graf][1]}.webp`); if (t.foto) l.push('foto:' + t.foto);
+  for (const z of SLIDE) if (u[z]) l.push(`segni-${u[z]}.webp`, `segni-${Math.min(2, u[z])}.webp`);
+  if (t.ruote) { l.push('ferro.webp', `ruota-${u.ruote || 0}.webp`); if (u.ruote) l.push(`sporco-${u.ruote}.webp`); if (t.truck) l.push('vern-b.webp', 'vern-c.webp'); for (const z of ASSI) if (u[z]) l.push(`${t.truck ? 'scort' : 'grind'}-${u[z]}.webp`); }
+  return [...new Set(l)];
+}
+const tela0 = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); return [c, c.getContext('2d')]; };
+// riempie con un colore o una sfumatura scritta come nel CSS
+function campitura(x, d, w, h) {
+  const c = d.match(/#[0-9a-f]{6}/g); if (d[0] === '#') { x.fillStyle = d; return x.fillRect(0, 0, w, h); }
+  const a = (+(d.match(/(\d+)deg/)?.[1] || 180) - 180) * Math.PI / 180, L = Math.abs(h * Math.cos(a)) + Math.abs(w * Math.sin(a)); x.save(); x.translate(w / 2, h / 2); x.rotate(a);
+  if (d.startsWith('repeating')) { const p = [...d.matchAll(/#[0-9a-f]{6} (\d+)px (\d+)px/g)].map((m) => [m[1] / 184 * w, m[2] / 184 * w]), giro = p.at(-1)[1]; for (let y = -L; y < L; y += giro) p.forEach(([i, f], n) => { x.fillStyle = c[n]; x.fillRect(-L, y + i, L * 2, f - i + .6); }); }
+  else { const g = x.createLinearGradient(0, -L / 2, 0, L / 2), m = d.match(/(\d+)%/g) || [], netta = c.length === 2 && m.length === 2 && m[0] === m[1]; const pos = c.map((q, i) => { const t = d.slice(d.indexOf(q) + 7).match(/^ (\d+)%/); return t ? t[1] / 100 : i / (c.length - 1); }); c.forEach((q, i) => g.addColorStop(netta ? .5 : pos[i], q)); x.fillStyle = g; x.fillRect(-L, -L, L * 2, L * 2); }
+  x.restore();
+}
+function tinto(f, colore, w, h) { // immagine chiara tinta di un colore, con un po' di riflesso
+  const i = pronta[f], [c, x] = tela0(w, h); if (!i) return c; x.drawImage(i, 0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.fillStyle = colore; x.fillRect(0, 0, w, h);
+  x.globalCompositeOperation = 'lighter'; x.globalAlpha = .07; x.drawImage(i, 0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(i, 0, 0, w, h); return c;
+}
+const scuro = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 120; };
+function strati(y, t, bw, parte) { // y ha l'origine nell'angolo della tavola
+  const bh = Math.round(bw * RAP), mt = Math.round(bw * MT), u = t.u || {}, lw = bw + mt * 2, met = (i, a = 0, w = bw) => i && y.drawImage(i, a, 0, w, bh);
+  const zona = (z, f, a, w) => { const i = u[z] && pronta[f]; if (!i) return; const [, , q, e] = ZONE[z]; y.drawImage(i, 0, i.height * q, i.width, i.height * (e - q), a, bh * q, w, bh * (e - q)); };
+  if (parte !== 'sopra') {
+    const [c, x] = tela0(bw, bh), tv = pronta['tavola.webp']; if (tv) x.drawImage(tv, 0, 0, bw, bh); const d = LEGNI[t.legno][2];
+    if (d) { x.globalCompositeOperation = 'multiply'; campitura(x, d, bw, bh); x.globalCompositeOperation = 'destination-in'; if (tv) x.drawImage(tv, 0, 0, bw, bh); x.globalCompositeOperation = 'source-over'; }
+    if (t.graf || t.foto || t.scritta) {
+      const [g, q] = tela0(bw, bh), ft = t.foto && pronta['foto:' + t.foto], gr = t.graf && pronta[`g-${GRAFICHE[t.graf][1]}.webp`];
+      if (gr) { q.drawImage(gr, 0, 0, bw, bh); q.globalCompositeOperation = 'source-in'; q.fillStyle = COLORI[t.col][1]; q.fillRect(0, 0, bw, bh); q.globalCompositeOperation = ft ? 'destination-over' : 'source-over'; }
+      if (ft) { const k = Math.max(bw / ft.width, bh / ft.height); q.drawImage(ft, (bw - ft.width * k) / 2, (bh - ft.height * k) / 2, ft.width * k, ft.height * k); q.globalCompositeOperation = 'source-over'; }
+      if (t.scritta) { const f = '"Grenze Gotisch",Georgia,serif', c1 = COLORI[t.colS][1]; q.save(); q.translate(bw / 2, bh * .497); q.rotate(Math.PI / 2); q.font = `800 100px ${f}`; const z = Math.min(bw * .8, bh * .365 / Math.max(1, q.measureText(t.scritta).width) * 100); q.font = `800 ${z}px ${f}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.lineWidth = z * .13; q.strokeStyle = scuro(c1) ? '#f4f0e6' : '#1c1b1d'; q.strokeText(t.scritta, 0, 0); q.fillStyle = c1; q.fillText(t.scritta, 0, 0); q.restore(); }
+      q.globalCompositeOperation = 'source-atop'; if (pronta['ombra.webp']) q.drawImage(pronta['ombra.webp'], 0, 0, bw, bh); q.globalCompositeOperation = 'destination-in'; if (tv) q.drawImage(tv, 0, 0, bw, bh); x.globalAlpha = .95; x.drawImage(g, 0, 0); x.globalAlpha = 1;
+    }
+    y.drawImage(c, 0, 0); SLIDE.forEach((z) => zona(z, `segni-${u[z]}.webp`, 0, bw));
+  }
+  if (parte === 'tutto') t.tav.forEach((s) => { const i = FOGLIO.indexOf(s.k), z = s.z * bw, f = pronta['sheet.webp']; if (!f) return; y.save(); y.translate(s.x * bw, s.y * bw); y.rotate(s.g * Math.PI / 180); y.drawImage(f, i % 6 * 320, Math.floor(i / 6) * 320, 320, 320, -z / 2, -z / 2, z, z); y.restore(); });
+  if (parte !== 'sotto') {
+    if (parte === 'sopra' || t.tav.length) SLIDE.forEach((z) => zona(z, `segni-${Math.min(2, u[z])}.webp`, 0, bw)); // sugli sticker solo graffi, così si riconoscono sempre
+    if (t.ruote) {
+      met(pronta['ferro.webp'], -mt, lw); if (t.truck) { const [, , a, b] = TRUCK[t.truck]; met(tinto('vern-b.webp', a, lw, bh), -mt, lw); met(tinto('vern-c.webp', b || a, lw, bh), -mt, lw); }
+      ASSI.forEach((z) => zona(z, `${t.truck ? 'scort' : 'grind'}-${u[z]}.webp`, -mt, lw)); met(tinto(`ruota-${u.ruote || 0}.webp`, RUOTE[t.ruote][2], lw, bh), -mt, lw); if (u.ruote) met(pronta[`sporco-${u.ruote}.webp`], -mt, lw);
+    }
+  }
+}
+const fatte = new Map();
+function dipinta(t, bw, parte) { // canvas pronto, tenuto da parte per non ridipingerlo ogni volta
+  const k = JSON.stringify([parte, bw, pezzi(t), t.u, parte === 'sotto' ? 0 : parte === 'tutto' ? t.tav : 1]); let c = fatte.get(k); if (c) { fatte.delete(k); fatte.set(k, c); return c; }
+  const mt = Math.round(bw * MT), q = tela0(bw + mt * 2, Math.round(bw * RAP)); c = q[0]; q[1].translate(mt, 0); strati(q[1], t, bw, parte); fatte.set(k, c); if (fatte.size > 30) fatte.delete(fatte.keys().next().value); return c;
+}
+let tele = [];
+function pitture() {
+  for (const c of $$('canvas[data-p]')) {
+    const t = tele[c.dataset.t]?.(); if (!t) continue; const fai = () => { const w = Math.min(514, Math.round(c.dataset.w * Math.min(3, devicePixelRatio || 1))), d = dipinta(t, w, c.dataset.p); c.width = d.width; c.height = d.height; c.getContext('2d').drawImage(d, 0, 0); c.parentNode.style.background = 'none'; };
+    const manca = immagini(t).filter((f) => !(f in pronta)); if (!manca.length) fai(); else Promise.allSettled(manca.map(carica)).then((e) => { if (c.isConnected) fai(); if (e.some((q) => q.status === 'rejected')) fatte.clear(); });
+  }
+}
+document.fonts?.load('800 100px "Grenze Gotisch"').then(() => { fatte.clear(); pitture(); }).catch(() => {});
+const tavola = (w, viva, t = attuale) => {
+  const n = tele.push(t) - 1, tl = (p) => `<canvas data-p="${p}" data-t="${n}" data-w="${w}"></canvas>`, q = t();
+  return `<div class="tav" ${viva ? 'id="tav"' : 'aria-hidden="true"'} style="width:${w}px;height:${Math.round(w * RAP)}px">${viva ? tl('sotto') + q.tav.map((s, i) => { const z = s.z * w, f = FOGLIO.indexOf(s.k); return `<button class="sk ${i === scelto ? 'su' : ''}" data-i="${i}" aria-label="${STICKER[s.k][0]}" style="--z:${z}px;--x:${f % 6};--y:${Math.floor(f / 6)};left:${s.x * w - z / 2}px;top:${s.y * w - z / 2}px;transform:rotate(${s.g}deg)"></button>`; }).join('') + tl('sopra') : tl('tutto')}</div>`;
+};
+const NAV = [['home', 'Home', '<path d="M4 11L12 4L20 11V20H4Z"/>'], ['albero', 'Trick', '<path d="M6 21V15C6 10 18 14 18 8V3M18 21V15C18 10 6 14 6 8V3"/>'], ['combo', 'Combo', '<path d="M12 5V19M5 12H19"/>'], ['sfide', 'Sfide', '<path d="M7 4H17V10A5 5 0 0 1 7 10ZM12 15V20M8 20H16M7 6H3C3 10 5 11 7 11M17 6H21C21 10 19 11 17 11"/>'], ['crew', 'Crew', '<circle cx="9" cy="8" r="3.500"/><path d="M2 20C2 15 5 13.500 9 13.500S16 15 16 20M15.500 4.800A3.500 3.500 0 0 1 15.500 11.200M18 14C20.500 15 22 17 22 20"/>'], ['tavola', 'Tavola', '<rect x="7" y="2" width="10" height="20" rx="5"/><path d="M10.500 7H13.500M10.500 17H13.500"/>']];
+
+/* ---------- schermate ---------- */
+let scelto = -1, filtro = 'T', sel = null, cerca = '', mostra = 'mano';
+const V = {};
+V.inizio = () => ({ c: 'grip', senza: true, h: `<div style="display:flex;justify-content:center;margin-top:3vh">${sk('cuore', 190)}</div><h1 class="go" style="font-size:78px;text-align:center">Cemento</h1><p style="text-align:center;font-size:18px;margin:8px 0 26px">Chiudi trick, sali di livello, riempi la tavola di sticker.</p>
+<form id="via"><label for="nome" style="font-weight:700">Come ti chiami?</label><input class="campo" id="nome" name="nome" maxlength="20" autocomplete="nickname" style="margin:6px 0 20px"><fieldset style="border:0;padding:0;margin:0 0 22px"><legend style="font-weight:700;padding:0 0 6px">Quale piede sta davanti?</legend><div class="riga"><button type="button" class="b ${S.goofy ? 'o' : 'c'}" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Sinistro, regular</button><button type="button" class="b ${S.goofy ? 'c' : 'o'}" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Destro, goofy</button></div></fieldset><button class="b c" style="width:100%;background:#F2762B;border-color:#F2762B">Inizia</button></form>` });
+V.home = () => {
+  const x = conti(), giu = serve(x.lv), su = serve(x.lv + 1), p = [...S.prova].reverse().concat(prossimi(4)).filter((k, i, a) => a.indexOf(k) === i).slice(0, 4), k = p[0], v = S.prove[k]?.[0] || 0;
+  return { c: 'casa', h: `<div class="appesa">${tavola(182)}</div><a href="#tavola" aria-label="Apri la tavola" style="position:absolute;right:0;top:80px;width:190px;height:460px"></a><a href="#profilo" aria-label="Profilo" style="position:absolute;right:16px;top:calc(var(--su) + 14px);width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;text-decoration:none">${esc((S.nome || 'C')[0].toUpperCase())}</a>
+<div style="width:176px;min-height:392px;position:relative"><h1 class="st" style="font-size:30px;color:#fff">Livello</h1><div class="go liv">${x.lv}</div><div style="width:144px;margin-top:20px"><strong style="font-size:15px">Mancano ${su - x.pt} punti</strong><div style="margin-top:6px">${barra((x.pt - giu) / (su - giu) * 100)}</div></div>
+<div class="go" style="font-size:46px;margin-top:14px">${x.tot}</div><strong style="font-size:15px">trick chiusi</strong><div style="margin-top:4px">${'FRBM'.split('').map((w) => `<div class="riga" style="gap:7px;height:28px"><span class="${w}" style="display:flex;color:#fff;border-radius:4px;padding:3px">${sv(SW[w], 18)}</span><strong>${x.w[w]}</strong> ${MONDI[w]}</div>`).join('')}</div></div>
+<a class="b" href="#sessione" style="position:relative;margin-bottom:10px;background:#F2762B;border-color:#F2762B;color:#161412;font-size:18px">${S.ses ? 'Torna alla sessione' : 'Sto skatando'}</a><section class="card" style="position:relative;box-shadow:0 8px 24px rgba(0,0,0,.25)"><div class="riga tra">${et(k)}<span style="font-size:14px">${S.prova.includes(k) ? 'Lo stai provando' : 'Il prossimo per te'}</span></div><div class="riga" style="margin-top:8px">${tri(k, icone(k).length > 1 ? 50 : 64)}<h2 class="st" style="font-size:${icone(k).length > 1 ? 23 : 32}px;flex:1">${nome(k)}</h2></div><div class="riga tra" style="margin-top:8px"><span>${v ? `Chiuso ${v} ${v === 1 ? 'volta' : 'volte'} su 5` : `+${punti(k)} punti`}</span><a class="b p" href="#t-${k}">${v ? 'Riprova' : 'Impara'}</a></div></section>
+${invitoCrew()}<section class="card ideas" style="position:relative;margin-top:12px"><h2 class="st" style="margin-bottom:6px">Poi prova questi</h2>${p.slice(1).map((q) => `<a href="#t-${q}">${th(icone(q)[icone(q).length > 1 ? 1 : 0], 46)}<span style="flex:1"><strong>${nome(q)}</strong><br><span style="font-size:14px;color:var(--gy)">${mondo(q) === 'S' ? 'Speciale' : MONDI[mondo(q)]}, difficoltà ${diff(q)} su 10</span></span>${sv(DX, 20)}</a>`).join('')}</section>` };
+};
+const CH_ = { F: '#F2762B', R: '#6C97FF', B: '#FF5273', M: '#35BE9B' };
+const CF = { F: '#C4450C', R: '#2450E0', B: '#B8173F', M: '#0B6E5F' };
+const filtri = (scuro, id) => `<div class="filtri" role="group" aria-label="Mostra">${[['T', 'Tutti'], ...Object.entries(MONDI)].map(([w, t]) => `<button data-a="${id}" data-k="${w}" aria-pressed="${filtro === w}" style="--c:${w === 'T' ? (scuro ? '#fff' : '#161412') : (scuro ? CH_ : CF)[w]};${scuro ? '--on:#161412;--sf:#1c1b1d' : '--sf:#fff'}">${w === 'T' ? '' : sv(SW[w], 16)}${t}</button>`).join('')}</div>`;
+const PIEDE = 118; // spazio del cartello sotto ogni gradino
+const altoG = (G) => (G.righe + 1) * RH + PIEDE - 40;
+const yG = (G, r) => altoG(G) - PIEDE - r * RH + 60;
+function percorso(G, w, a, b, fx) { // ramo dentro un gradino, da riga a a riga b
+  const e = (t) => t * t * (3 - 2 * t), X = G.X[w], fine = X.length - 1, sp = { F: -13, R: -4.5, B: 4.5, M: 13 }[w], n = Math.max(2, Math.round((b - a) * 12)); let d = '';
+  for (let i = 0; i <= n; i++) { const r = a + (b - a) * i / n, q = Math.max(0, Math.min(fine - .001, r)), j = Math.floor(q), f = e(q - j), nodo = (X[j] === 195 ? 1 - f : 0) + (X[j + 1] === 195 ? f : 0); d += (i ? 'L' : 'M') + ((X[j] + (X[j + 1] - X[j]) * f + sp * nodo) * fx).toFixed(1) + ' ' + yG(G, r).toFixed(1); }
+  return d;
+}
+function dipinto(g, w) { // fin dove arriva la vernice
+  let r = 0; const mio = NODI.filter((n) => n.g === g && n.w.includes(w)); if (!mio.length) return NODI.some((n) => n.g === g && nodoOk(n)) && NODI.filter((n) => n.g === g).every(nodoOk) ? GRADINI[g].righe + 1 : 0;
+  for (const n of mio) { if (!nodoOk(n)) return r; r = n.r; } return GRADINI[g].righe + 1;
+}
+const contaG = (g) => { const a = NODI.filter((n) => n.g === g); return [a.filter(nodoOk).length, a.length]; };
+const primo = () => { const k = prossimi(1)[0], i = nodoDi(k); return i < 0 ? 0 : i; };
+V.albero = () => {
+  const L = Math.min(480, document.documentElement.clientWidth), fx = L / 390; if (sel === null) sel = primo();
+  const pros = prossimi(1)[0], n = NODI[sel];
+  const pezzi = GRADINI.map((G, g) => {
+    const h = altoG(G), top = G.righe + 1, [fa, tot] = contaG(g), op = (w) => filtro === 'T' || filtro === w ? 1 : .14;
+    const gesso = 'MBRF'.split('').map((w) => `<path d="${percorso(G, w, -.75, top + .3, fx)}" stroke="${CH_[w]}" stroke-width="8" opacity="${op(w) * .75}"/>`).join('');
+    const vern = 'MBRF'.split('').map((w) => { const q = dipinto(g, w); if (!q) return ''; const d = percorso(G, w, -.75, q + (q === top ? .3 : .02), fx); return [d, w, q]; }).filter(Boolean);
+    const colate = (w, q) => { let o = ''; for (let i = 1; i < q; i += 2) { const p = percorso(G, w, i + .35, i + .4, fx).match(/M([\d.-]+) ([\d.-]+)/), l = 24 + (i * 37 + g * 13 + w.charCodeAt(0)) % 46; o += `M${p[1]} ${p[2]}v${l}`; } return o; };
+    const nodi = NODI.map((q, i) => q.g !== g ? '' : nodoH(q, i, L, fx, pros)).join('');
+    return `<section class="grad" id="g${g + 1}" style="height:${h}px;contain-intrinsic-height:${h}px"><svg class="polv" width="${L}" height="${h}" aria-hidden="true"><g fill="none" stroke-linecap="round">${gesso}${vern.map(([d, w]) => `${[[34, .45], [26, .7], [19, 1]].map(([z, o]) => `<path d="${d}" stroke="${CH_[w]}" stroke-width="${z}" opacity="${op(w) * o}"/>`).join('')}`).join('')}</g></svg><svg class="spra" width="${L}" height="${h}" aria-hidden="true"><g fill="none" stroke-linejoin="round">${vern.map(([d, w, q]) => `<g opacity="${op(w)}"><path d="${d}" stroke="#161517" stroke-width="19"/><path d="${d}" stroke="${PV[w]}" stroke-width="12"/><path d="${colate(w, q)}" stroke="${PV[w]}" stroke-width="3" stroke-linecap="round"/></g>`).join('')}</g></svg><div class="targa" style="bottom:14px"><h2 class="go" style="font-size:${G.n.length > 12 ? 36 : 44}px">${G.n}</h2><div style="font-size:14px;font-weight:600">${G.d}: ${fa} su ${tot}</div></div>${nodi}</section>`;
+  }).reverse().join('');
+  const mn = n.combo ? manca(n.ks[0]) : [], kk = n.ks[0];
+  const lati = n.ks.length === 2 ? `<div class="due">${n.ks.map((k, a) => `<button class="scel" data-a="spunta" data-k="${k}" aria-pressed="${fatto(k)}">${dg('g', 'fb'[a], 54)}<span><strong>${a ? 'Backside' : 'Frontside'}</strong><br>${fatto(k) ? 'Chiuso' : a ? 'ostacolo dietro' : 'ostacolo davanti'}</span></button>`).join('')}</div>` : `<button class="b ${fatto(kk) ? '' : 'c'}" data-a="spunta" data-k="${kk}" aria-pressed="${fatto(kk)}" style="width:100%;margin-top:10px;border-color:var(--k)">${fatto(kk) ? sv(SPUNTA, 18, 4) + 'Chiuso' : 'L’ho chiuso'}</button>`;
+  return { c: 'grip', nav: 'albero', h: `<header class="cima"><div class="riga tra"><h1 class="go">Albero</h1><div class="riga" style="gap:6px"><a class="b c p" href="#speciali">Speciali</a><a class="b c p" href="#elenco">Elenco</a></div></div>${filtri(1, 'filtro')}<div class="salti" role="group" aria-label="Vai al gradino">${GRADINI.map((G, g) => { const [a, b] = contaG(g); return `<button data-a="salta" data-k="${g}" class="${a === b ? 'pieno' : ''} ${g === n.g ? 'qui' : ''}"><i style="width:${a / b * 100}%"></i><span>${G.n}</span></button>`; }).join('')}</div></header>
+<div class="bosco"><div class="targa cimale"><h2 class="go" style="font-size:36px">Combo senza fine</h2><a href="#crea">Creane una tu</a></div>${pezzi}</div><a class="lk" href="#lati" style="margin-top:8px">Frontside e backside: che vuol dire?</a><div style="height:150px"></div>
+<section class="card sotto" aria-live="polite"><div class="riga tra" style="align-items:flex-start"><div><h2 class="st">${n.combo ? nome(kk) : n.t}</h2><div style="font-size:14px;margin-top:3px">${mn.length ? 'Prima chiudi ' + esc(mn.join(' e ').toLowerCase()) : n.w.length === 4 ? 'Si parte tutti da qui' : [...n.w].map((w) => MONDI[w]).join(' + ') + ', difficoltà ' + diff(kk) + ' su 10'}</div></div><a class="lk" style="margin:-8px 0" href="#t-${n.ks.find((k) => !fatto(k)) || kk}">Impara</a></div>${lati}</section>` };
+};
+const PV = { F: '#F07024', R: '#4278FF', B: '#E4244E', M: '#26B28E' };
+function nodoH(q, i, L, fx, pros) {
+  const ok = nodoOk(q), W = q.combo ? 166 : 94, px = Math.min(Math.max(q.x * fx, W / 2 + 4), L - W / 2 - 4), c = [...q.w].map((w) => CH_[w]);
+  return `<button class="nodo ${q.combo ? 'co' : ''} ${i === sel ? 'scelto' : ''} ${q.ks[0] === pros && i !== sel ? 'pros' : ''}" data-a="nodo" data-k="${i}" aria-label="${esc(q.t + (ok ? ', chiuso' : ''))}" style="left:${px}px;top:${yG(GRADINI[q.g], q.r) - (q.combo ? 33 : 39)}px;${filtro !== 'T' && !q.w.includes(filtro) ? 'opacity:.16' : ''}"><span class="q" ${q.combo ? `style="background:linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)"` : ''}><span class="${ok ? '' : 'sp'}">${q.combo ? tri(q.ks[0], 54) : th(q.ic || icone(q.ks[0])[0], 78)}</span>${ok ? `<span class="ok">${sv(SPUNTA, 15, 4.5)}</span>` : ''}</span><span class="nm" ${q.combo ? 'style="margin-top:4px"' : ''}>${q.t}</span>${q.ks.length === 2 ? q.ks.map((k, a) => `<span class="lato ${fatto(k) ? 'si' : ''}">${a ? 'Backside' : 'Frontside'}</span>`).join('') : ''}</button>`;
+}
+V.lati = () => ({ c: 'grip', nav: 'albero', h: `${ind('albero', 'Albero')}<div class="riga" style="margin:6px 0 18px"><button class="b ${S.goofy ? 'o' : 'c'}" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Sono regular</button><button class="b ${S.goofy ? 'c' : 'o'}" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Sono goofy</button></div>${[['g', 'Slide e grind', 'Arrivi con l’ostacolo davanti a te.', 'Arrivi con l’ostacolo dietro la schiena.'], ['s', 'Rotazioni', 'Giri aprendo il petto in avanti.', 'Giri dando la schiena alla direzione.']].map(([t, h, f, b]) => `<h2 class="st" style="margin:0 0 8px">${h}</h2><div class="due" style="margin:0 0 18px">${[['f', 'Frontside', f], ['b', 'Backside', b]].map(([l, n, d]) => `<div style="border-radius:10px;padding:10px 12px 12px;background:${l === 'f' ? '#E9E1CF' : '#4A4641'};color:${l === 'f' ? '#161412' : '#fff'}"><div style="display:flex;justify-content:center">${dg(t, l, 134)}</div><h3 class="st">${n}</h3><p style="font-size:15px;line-height:1.25;margin-top:4px">${d}</p></div>`).join('')}</div>`).join('')}` });
+V.speciali = () => ({ c: 'grip', nav: 'albero', h: `${ind('albero', 'Albero')}<div class="riga tra" style="align-items:flex-end"><h1 class="go">Speciali</h1><strong>${Object.keys(spec).filter(fatto).length} su 16</strong></div><p style="margin:8px 0 4px">Fuori dal percorso, difficili a modo loro. Si provano quando vuoi: non bloccano niente.</p>${SPECIALI.map(([f, o]) => `<h2 class="st" style="margin:20px 0 8px">${f}</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${Object.entries(o).map(([k, v]) => { const ok = fatto('sp-' + k); return `<a class="nodo" style="position:relative;transform:none;width:auto;text-align:center;text-decoration:none" href="#t-sp-${k}" ${ok ? `aria-label="${v[0]}, chiuso"` : ''}><span class="q"><span class="${ok ? '' : 'sp'}">${th(k, 78)}</span>${ok ? `<span class="ok">${sv(SPUNTA, 15, 4.5)}</span>` : ''}</span><span class="nm">${v[0]}</span></a>`; }).join('')}</div>`).join('')}` });
+V.trick = (k) => {
+  const ok = fatto(k), v = S.prove[k] || [0, 0], sp = spec[k], p = pz(k), t = [];
+  if (sp) t.push([p.i, sp[0], sp[1]]); else {
+    if (p.s !== 'r') t.push([null, STANCE[p.s][0], STANCE[p.s][2]]);
+    if (!p.g || p.i !== 'ollie') t.push([p.i, ENTRATE[p.i][0], ENTRATE[p.i][2]]);
+    if (p.g) t.push([p.g, grd(p.g)[0], (p.i === 'ollie' ? 'Entra in ollie. ' : '') + grd(p.g)[2]]);
+    if (p.g && p.o !== 'roll') t.push([p.o, USCITE[p.o][0], 'Prepara il pop prima che l’ostacolo finisca. Fallo prima da solo a terra, poi in fondo allo slide.']);
+  }
+  const m = sp ? [] : manca(k);
+  return { nav: 'albero', h: `<button class="ind" data-a="indietro">${sv(SX)}Indietro</button><div style="display:flex;justify-content:center;margin:2px 0 6px">${tri(k, icone(k).length > 1 ? 118 : 176)}</div><h1 class="go" style="font-size:${nome(k).length > 24 ? 40 : 52}px">${nome(k)}</h1><div class="riga" style="margin:12px 0 14px;flex-wrap:wrap">${et(k)}<strong>+${punti(k)} punti</strong><span>difficoltà ${diff(k)} su 10</span></div>
+${!sp && combo(k) && !ok ? `<div class="riga" style="margin-bottom:12px">${segno(parere(k))}<span style="flex:1;font-size:15px">${parere(k)[1]}</span></div>` : ''}${t.map(([i, n, d]) => `<div class="tip">${i ? th(i, 64) : `<strong class="st" style="text-align:center">${esc(n)}</strong>`}<div><strong>${n}</strong><p style="font-size:15px;line-height:1.35">${d}</p></div></div>`).join('')}
+${p.l ? `<div class="tip">${dg('g', p.l, 64)}<div><strong>${p.l === 'f' ? 'Frontside' : 'Backside'}</strong><p style="font-size:15px">${p.l === 'f' ? 'Arrivi con l’ostacolo davanti a te.' : 'Arrivi con l’ostacolo dietro la schiena.'}</p></div></div>` : ''}
+<section class="card" style="margin-top:12px">${ok ? `<div class="riga tra"><div><strong>Chiuso il ${data(S.fatti[k])}</strong><div style="font-size:14px">${v[1] ? v[1] + (v[1] === 1 ? ' caduta' : ' cadute') + ' per arrivarci' : 'Questo è tuo'}</div></div><button class="lk" data-a="riapri" data-k="${k}">Togli</button></div><button class="b" data-a="cartolina" data-k="${k}" style="width:100%;margin-top:12px">Crea la cartolina</button>` : `<div class="riga tra"><div class="pal" role="img" aria-label="${v[0]} su 5">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < v[0] ? 'si' : ''}"></i>`).join('')}</div><span style="font-size:14px">${v[0]} su 5, ${v[1]} ${v[1] === 1 ? 'caduta' : 'cadute'}</span></div><div class="riga" style="margin-top:12px"><button class="b c" style="border-color:var(--k)" data-a="cado" data-k="${k}">Caduta</button><button class="b" data-a="provo" data-k="${k}">Chiuso</button></div><button class="lk" style="width:100%;justify-content:center;margin-bottom:-8px" data-a="spunta" data-k="${k}">Lo so già fare: spuntalo</button>`}</section><section class="card" style="margin-top:12px"><h2 class="st">I tuoi video</h2><div id="video" data-k="${k}"></div><label class="b c" style="border-color:var(--k);margin-top:10px;cursor:pointer">Aggiungi un video<input type="file" accept="video/*" id="carica" data-k="${k}" class="vh"></label><p style="font-size:14px;color:var(--gy);margin-top:8px">Restano solo su questo telefono.</p></section>` };
+};
+const FF = Object.keys(ENTRATE), GG = Object.keys(GRIND).sort((a, b) => GRIND[a][1] - GRIND[b][1]);
+function famiglia(id) { // colonne della griglia: [titolo, prova, chiave da aprire]
+  const K = Object.keys(S.fatti).filter((k) => !spec[k]).map(pz);
+  if (ENTRATE[id]) {
+    const c = [['Flat', (p) => !p.g && p.i === id, (s) => `${s}-${id}`], ['Rail', (p) => p.i === id && p.g[0] === 'r' && !MAN[p.g], (s) => `${s}-${id}-r5050-f-roll`], ['Box', (p) => p.i === id && p.g[0] === 'b', (s) => `${s}-${id}-b5050-f-roll`], ['Manual', (p) => p.i === id && !!MAN[p.g], (s) => `${s}-${id}-manual--roll`]];
+    if (USCITE[id]) c.push(['Uscita', (p) => p.o === id, (s) => `${s}-ollie-b5050-f-${id}`]); return { w: 'F', t: ENTRATE[id][0], ic: id, c, K };
+  }
+  if (MAN[id]) return { w: 'M', t: MAN[id][0], ic: id, K, c: [['Semplice', (p) => p.g === id && p.i === 'ollie' && p.o === 'roll', (s) => `${s}-ollie-${id}--roll`], ['Con entrata', (p) => p.g === id && p.i !== 'ollie', (s) => `${s}-kick-${id}--roll`], ['Con uscita', (p) => p.g === id && p.o !== 'roll', (s) => `${s}-ollie-${id}--bs180`]] };
+  if (!/^[rb]/.test(id) || !GRIND[id.slice(1)]) return null;
+  return { w: id[0].toUpperCase(), t: GRIND[id.slice(1)][0], ic: id, K, c: [['Frontside', (p) => p.g === id && p.l === 'f', (s) => `${s}-ollie-${id}-f-roll`], ['Backside', (p) => p.g === id && p.l === 'b', (s) => `${s}-ollie-${id}-b-roll`], ['Entrata', (p) => p.g === id && p.i !== 'ollie', (s) => `${s}-kick-${id}-f-roll`], ['Uscita', (p) => p.g === id && p.o !== 'roll', (s) => `${s}-ollie-${id}-f-bs180`]] };
+}
+const contaF = (f) => 'rfns'.split('').reduce((a, s) => a + f.c.filter(([, t]) => f.K.some((p) => p.s === s && t(p))).length, 0);
+function lista() {
+  const ids = [...FF, ...GG.map((g) => 'r' + g), ...GG.map((g) => 'b' + g), ...Object.keys(MAN)], q = cerca.trim().toLowerCase();
+  const r = ids.map((i) => [i, famiglia(i)]).filter(([, f]) => (filtro === 'T' || f.w === filtro) && (!q || (f.t + ' ' + MONDI[f.w]).toLowerCase().includes(q)));
+  return r.length ? r.map(([i, f]) => { const n = contaF(f), t = f.c.length * 4; return `<a class="voce" href="#f-${i}">${th(f.ic, 52)}<span><strong>${f.t}</strong> <small>${MONDI[f.w]}</small></span>${barra(n / t * 100, `var(--${f.w})`)}<span>${n}/${t}</span></a>`; }).join('') : `<p style="padding:24px 0">Nessun trick con questo nome.</p>`;
+}
+V.elenco = () => ({ nav: 'albero', h: `<div class="riga tra"><h1 class="go">Elenco</h1><a class="b c p" href="#albero">Vedi albero</a></div><label for="cerca" style="font-weight:700;display:block;margin:12px 0 4px">Cerca un trick</label><input id="cerca" type="search" class="campo" value="${esc(cerca)}" placeholder="tailslide, flip, manual">${filtri(0, 'filtro')}<div id="lista" style="margin-top:8px">${lista()}</div>` });
+V.famiglia = (id) => { const f = famiglia(id); if (!f) return V.elenco(); const n = contaF(f), t = f.c.length * 4;
+  return { nav: 'albero', h: `${ind('elenco', 'Elenco')}<div class="riga tra"><div><h1 class="go" style="font-size:50px">${f.t}</h1><p style="margin-top:8px"><strong>${n} varianti su ${t}.</strong> Un trick solo, ${t} modi di chiuderlo.</p></div>${th(f.ic, 118)}</div><div class="gr" style="grid-template-columns:62px repeat(${f.c.length},1fr);margin:20px 0"><span></span>${f.c.map(([h]) => `<span class="tes">${h}</span>`).join('')}${'rfns'.split('').map((s) => `<span>${STANCE[s][0]}</span>` + f.c.map(([h, tt, k]) => { const ok = f.K.some((p) => p.s === s && tt(p)); return `<a href="#t-${k(s)}" class="${ok ? f.w : ''}" aria-label="${STANCE[s][0]}, ${h}${ok ? ': chiuso' : ': da chiudere'}">${ok ? sv(SPUNTA, 22, 4) : ''}</a>`; }).join('')).join('')}</div><p style="font-size:15px">Tocca una casella per aprire il trick. Quelle con entrata o uscita si riempiono con qualsiasi combo di quel tipo.</p>` }; };
+let quanto = 'giusta', doveC = 'T', giroC = 0;
+let C = { s: 'r', i: 'ollie', g: 'r5050', l: 'f', o: 'bs180' }, passo = 'i', tuttiC = false;
+const chiaveC = () => [C.s, C.i, C.g, MAN[C.g] ? '' : C.l, C.o].join('-');
+const pezziK = (k) => { const { s, i, g, l, o } = pz(k), v = []; if (s !== 'r') v.push(STANCE[s][0]); if (i !== 'ollie') v.push(ENTRATE[i][0]); v.push((l ? (l === 'f' ? 'Frontside ' : 'Backside ') : '') + (l ? grd(g)[0].toLowerCase() : grd(g)[0])); if (o !== 'roll') v.push(USCITE[o][0]); return v; };
+const sulCosa = (k) => ({ R: 'su rail', B: 'su box', M: 'sul pad' })[mondo(k)];
+function parere(k) { // [etichetta, spiegazione, classe]
+  if (fatto(k)) return ['Chiusa', 'Questa è già tua.', 'giusta']; if (!combo(k)) return null; const m = manca(k), q = pozzo(), f = fascia(forza(k), q.mano);
+  if (m.length) return ['Ancora presto', `Prima impara ${m.join(' e ').toLowerCase()}.`, 'no']; return f ? [FASCE[f][0], { facile: 'Ce l’hai già nelle gambe.', giusta: 'È alla tua altezza.', tosta: 'Un passo oltre quello che fai adesso.' }[f], f] : ['Ancora presto', 'I pezzi li sai, insieme sono tanti. Chiudine prima una più semplice.', 'no'];
+}
+const segno = (p) => `<span class="giud ${p[2]}">${p[0]}</span>`;
+function primaCombo() { // chi parte da zero: un traguardo vicino invece di una lista
+  const q = quelloCheSai(), F = Object.keys(S.fatti), vie = [['r-ollie-manual--bs180', 'r-ollie', 'r-ollie-manual--roll', 'r-bs180'], ['r-ollie-b5050-f-bs180', 'r-ollie', 'r-ollie-b5050-f-roll', 'r-bs180'], ['r-ollie-r5050-f-bs180', 'r-ollie', 'r-ollie-r5050-f-roll', 'r-bs180']];
+  const sa = (k) => { const p = pz(k); return p.g ? F.some((x) => pz(x).g === p.g) : !!q.t.r?.has(p.i) || k === 'r-bs180' && !!q.t.r?.has('bs180out'); }, [k, ...pp] = vie.sort((a, b) => b.slice(1).filter(sa).length - a.slice(1).filter(sa).length)[0], n = pp.filter(sa).length, dopo = pp.find((x) => !sa(x));
+  return `<section class="card"><strong style="font-size:15px">La tua prima combo</strong><div style="margin:6px 0 4px">${tri(k, 88)}</div><h2 class="st" style="font-size:32px">${nome(k)}</h2><p style="margin:8px 0 10px">Servono tre trick. Ne sai ${n}.</p>${pp.map((x) => `<a class="voce" style="grid-template-columns:52px 1fr auto" href="#t-${x}">${th(icone(x)[0], 50)}<strong>${nome(x)}</strong><span>${sa(x) ? sv(SPUNTA, 24, 4) : 'Impara'}</span></a>`).join('')}<a class="b" href="#t-${dopo || k}" style="margin-top:14px">${dopo ? `Parti da ${nome(dopo).toLowerCase()}` : 'Provala'}</a></section>`;
+}
+V.combo = () => {
+  const q = pozzo(), aperte = q.c.filter((c) => !fatto(c.k)), qui = aperte.filter((c) => doveC === 'T' || mondo(c.k) === doveC), n = conti().combo, testa = `<div class="riga tra" style="align-items:flex-end"><h1 class="go">Combo</h1><strong style="margin-bottom:4px">${n} ${n === 1 ? 'chiusa' : 'chiuse'}</strong></div>`;
+  const crea = `<a class="b o" href="#crea" style="margin-top:14px">Costruisci la tua</a>`;
+  if (!q.c.length) return { c: 'grip', h: `${testa}<p style="margin:8px 0 14px">Una combo mette insieme trick che sai già.</p>${primaCombo()}${crea}` };
+  const l = qui.filter((c) => fascia(c.f, q.mano) === quanto), v = scegli(l, 4, giorno(Date.now()) + giroC), k = v[0], ap = apre();
+  const bott = `<div class="fasce" role="group" aria-label="Quanto difficile">${Object.entries(FASCE).map(([f, [t, d]]) => `<button data-a="quanto" data-k="${f}" aria-pressed="${quanto === f}"><strong>${t}</strong><span>${d}</span></button>`).join('')}</div><div class="fasce sottili" role="group" aria-label="Dove">${[['T', 'Ovunque'], ['R', 'Rail'], ['B', 'Box'], ['M', 'Manual']].map(([w, t]) => `<button data-a="dovec" data-k="${w}" aria-pressed="${doveC === w}">${t}</button>`).join('')}</div>`;
+  const altra = Object.keys(FASCE).find((f) => f !== quanto && qui.some((c) => fascia(c.f, q.mano) === f));
+  return { c: 'grip', h: `${testa}<p style="margin:6px 0 12px">Scelte su quello che hai già chiuso. Più impari, più salgono.</p>${bott}
+${k ? `<section class="card" aria-live="polite" style="margin-top:12px"><div class="riga tra">${et(k)}<span style="font-size:14px">+${punti(k)} punti</span></div><div style="display:flex;justify-content:center;margin:8px 0">${tri(k, 112)}</div><h2 class="st" style="font-size:32px">${nome(k)}</h2><ul class="sai" aria-label="Trick che sai già">${pezziK(k).map((t) => `<li>${sv(SPUNTA, 15, 4.5)}${t}</li>`).join('')}</ul><div class="riga" style="margin-top:14px"><button class="b c" style="border-color:var(--k)" data-a="altrac">Un’altra</button><button class="b" data-a="provala" data-k="${k}">Provala</button></div></section>${v.length > 1 ? `<h2 class="st" style="margin:22px 0 4px">Oppure</h2>${v.slice(1).map((x) => `<a class="voce gr2" href="#t-${x}">${tri(x, 40)}<span><strong>${nome(x)}</strong><br><small>${cap(sulCosa(x))}, +${punti(x)} punti</small></span>${sv(DX, 20)}</a>`).join('')}` : ''}` : `<section class="card" style="margin-top:12px"><h2 class="st">Qui non ne hai altre</h2><p style="margin-top:8px">${altra ? `Prova quelle della fascia ${FASCE[altra][0].toLowerCase()}, oppure` : 'Per aprirne di nuove'} impara un altro trick.</p></section>`}
+${ap ? `<a class="card apre" href="#t-${ap.k}">${th(icone(ap.k)[0], 64)}<span><strong>Impara ${nome(ap.k).toLowerCase()}</strong><br>Ti apre ${ap.n === 1 ? 'una combo nuova' : ap.n + ' combo nuove'}</span>${sv(DX, 20)}</a>` : ''}${crea}` };
+};
+/* costruisci la tua: tre pezzi, prima quelli che sai */
+V.crea = () => {
+  const q = pozzo(), k = chiaveC(), g = C.g, p = combo(k) ? parere(k) : ['Manca un pezzo', 'Scegli un flip in entrata o in uscita.', 'no'], saI = (i) => i === 'ollie' || !!q.t.r?.has(i), saG = (x) => q.g.has(x + '-' + (MAN[x] ? '' : 'f')) || q.g.has(x + '-b'), saO = (o) => o === 'roll' || !!q.t.r?.has(o === 'bs180' ? 'bs180out' : o);
+  const w = mondo(k), GR = w === 'M' ? Object.keys(MAN) : GG.map((x) => w.toLowerCase() + x), L = { i: [FF, saI, (x) => ENTRATE[x][0], C.i], g: [GR, saG, (x) => grd(x)[0], g], o: [Object.keys(USCITE), saO, (x) => USCITE[x][0], C.o] }[passo], tutti = [...L[0]].sort((a, b) => L[1](b) - L[1](a)), vis = tuttiC ? tutti : tutti.filter((x) => L[1](x) || x === L[3]), resto = tutti.length - tutti.filter((x) => L[1](x) || x === L[3]).length;
+  const scelte_ = (id, v, on) => `<div class="fasce sottili" role="group">${v.map(([a, t]) => `<button data-a="cset" data-d="${id}" data-k="${a}" aria-pressed="${on === a}">${t}</button>`).join('')}</div>`;
+  return { c: 'grip', nav: 'combo', h: `${ind('combo', 'Combo')}<h1 class="go" style="margin:6px 0 10px">La tua combo</h1><section class="card" aria-live="polite"><div class="tre">${[['i', 'Entri', C.i, ENTRATE[C.i][0]], ['g', 'Sopra', g, grd(g)[0]], ['o', 'Esci', C.o, USCITE[C.o][0]]].map(([id, t, ic, n]) => `<button data-a="passo" data-k="${id}" aria-pressed="${passo === id}"><small>${t}</small>${th(ic, 72)}<strong>${n}</strong></button>`).join('')}</div><h2 class="st" style="font-size:27px;margin-top:12px">${nome(k)}</h2><div class="riga" style="margin-top:10px;align-items:flex-start">${segno(p)}<span style="font-size:15px;flex:1">${p[1]}</span></div><button class="b" data-a="provala" data-k="${k}" style="width:100%;margin-top:12px">Provala, +${punti(k)} punti</button></section>
+<div style="display:grid;gap:6px;margin-top:12px">${scelte_('w', [['r', 'Rail'], ['b', 'Box'], ['M', 'Manual']], w === 'M' ? 'M' : g[0])}${w === 'M' ? '' : scelte_('l', [['f', 'Frontside'], ['b', 'Backside']], C.l)}${scelte_('s', Object.entries(STANCE).map(([a, t]) => [a, t[0]]), C.s)}</div>
+<h2 class="st" style="margin:20px 0 8px">${{ i: 'Come entri', g: w === 'M' ? 'Quale manual' : 'Quale grind o slide', o: 'Come esci' }[passo]}</h2><div class="mattoni">${vis.map((x) => `<button data-a="cset" data-d="${passo}" data-k="${x}" aria-pressed="${x === L[3]}" class="${L[1](x) ? '' : 'mai'}">${th(x, 58)}<span>${L[2](x)}</span></button>`).join('')}</div>${resto ? `<button class="lk" data-a="tuttic">${tuttiC ? 'Solo quelli che so' : `Mostra anche i ${resto} che non so ancora`}</button>` : ''}` };
+};
+function settimana() { // tre sfide a settimana, scelte su quello che sai fare
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); const id = giorno(d), s = S.sett, k = s?.ks[0];
+  const daRifare = s?.id !== id || !s.presa && (combo(k) ? !fatto(k) && !adatto(k) : !!aCaso()) || s.ks.slice(1).some((q) => !fatto(q) && !spec[q] && !adatto(q) && !S.prova.includes(q));
+  if (daRifare) { const nuove = treSfide(); S.sett = { id, vinte: s?.vinte || 0, ks: s?.id === id && s.presa ? [k, ...nuove.slice(1)] : nuove, ...(s?.id === id && s.presa ? { presa: true } : {}) }; if (S.u) salva(); } return S.sett;
+}
+function treSfide() {
+  const P = prossimi(8), c = aCaso() || P.find((k) => !combo(k)) || 'sp-nocomply', tetto = Math.max(3, pozzo().solo + 2);
+  const v = Object.keys(S.fatti).filter((k) => /^r-[a-z0-9]+$/.test(k)).flatMap((k) => ['f', 'n', 's'].map((s) => s + k.slice(1))).filter((k) => !fatto(k) && k !== c && forza(k) <= tetto);
+  const n = P.find((k) => k !== c), b = v.filter((k) => k !== n); const due = b.length ? caso(b) : P.find((k) => k !== c && k !== n); return [c, due || 'sp-nocomply', n || 'sp-dropin'];
+}
+V.sfide = () => {
+  const s = settimana(), [k, ...al] = s.ks, ok = fatto(k);
+  return { h: `<h1 class="go">Sfide</h1><section class="card" style="background:var(--k);color:#fff;margin:12px 0 20px"><div class="riga tra" style="font-size:15px"><strong>${combo(k) ? 'Combo' : 'Trick'} della settimana</strong><span>fino a domenica</span></div><div style="margin:10px 0">${tri(k, 92)}</div><h2 class="st" style="font-size:31px">${nome(k)}</h2><div class="riga tra" style="margin-top:12px"><span><strong>${punti(k)} punti</strong><br>${ok ? 'Fatto' : combo(k) ? 'Fatta con trick che sai' : 'Il prossimo per te'}</span>${ok ? sv(SPUNTA, 30, 4) : `<div class="riga" style="gap:6px"><button class="lk" data-a="cambia" style="color:#fff;padding:0 8px">Cambia</button><a class="b c p" href="#t-${k}">Provala</a></div>`}</div></section>
+<h2 class="st">Anche queste</h2>${al.map((q) => `<a class="voce" style="grid-template-columns:52px 1fr auto" href="#t-${q}">${th(icone(q)[icone(q).length > 1 ? 1 : 0], 52)}<span><strong>${nome(q)}</strong><br><small>${punti(q)} punti</small></span><span>${fatto(q) ? sv(SPUNTA, 24, 4) : sv(DX, 20)}</span></a>`).join('')}<h2 class="st" style="margin:24px 0 8px">Gioca</h2><div class="due" style="margin:0">${[['sessione', 'Sessione', S.ses ? 'In corso' : 'Tre trick per oggi', 'scarabeo'], ['dado', 'Dado', 'Un trick a caso', 'otto'], ['linea', 'Linea', 'Tutti di fila, senza cadere', 'cobra'], ['skate', 'S.K.A.T.E.', S.sk ? 'In corso' : 'Segnapunti dal vivo', 'mano']].map(([h, t, d, i]) => `<a class="card gio" href="#${h}">${sk(i, 74)}<strong class="st">${t}</strong><span>${d}</span></a>`).join('')}</div>` };
+};
+const vince = (g) => { const v = g.g.filter((p) => p.l < 5); return v.length === 1 ? g.g.indexOf(v[0]) : -1; };
+V.skate = () => { // solo segnapunti: i trick si fanno dal vivo
+  const g = S.sk, top = `${ind('sfide', 'Sfide')}<h1 class="go" style="margin:6px 0 10px">S.K.A.T.E.</h1>`;
+  if (!g) return { c: 'grip', nav: 'sfide', h: `${top}<p style="margin-bottom:18px">Giocate dal vivo, qui segnate solo le lettere.</p><form id="skate"><label for="amici" style="font-weight:700">Chi gioca con te? Nomi separati da virgola</label><input class="campo" id="amici" maxlength="100" placeholder="Teo, Samir" style="margin:6px 0 12px"><button class="b c" style="width:100%">Inizia</button></form>` };
+  const w = vince(g);
+  return { c: 'grip', nav: 'sfide', h: `${top}<p aria-live="polite" style="margin-bottom:14px">${w < 0 ? 'Tocca chi sbaglia: prende una lettera.' : `<strong class="go" style="font-size:44px">Vince ${esc(g.g[w].n)}</strong>`}</p>${g.g.map((p, i) => `<button class="gioc ${p.l > 4 ? 'fuori' : ''}" data-a="lettera" data-k="${i}" ${p.l > 4 || w >= 0 ? 'disabled' : ''} aria-label="${esc(p.n)}, ${p.l} lettere su 5"><strong>${esc(p.n)}${p.l > 4 ? ', fuori' : ''}</strong><span class="let">${'SKATE'.split('').map((c, q) => `<b class="st ${q < p.l ? 'si' : ''}">${c}</b>`).join('')}</span></button>`).join('')}<div class="riga" style="margin-top:14px"><button class="b o" data-a="annulla" ${g.st.length ? '' : 'disabled'}>Annulla</button><button class="b c" data-a="rivincita">${w < 0 ? 'Ricomincia' : 'Rivincita'}</button></div><button class="lk" data-a="skfine" style="margin-top:8px">Cambia giocatori</button>` };
+};
+let bozza = null; const vuota = () => ({ ...pezzi(S), legno: 0, graf: 0, scritta: '', foto: 0, tav: [], u: {} });
+function banco(t) { // tutto quello che si può personalizzare
+  const lv = conti().lv, bol = (id, i, n, q, st) => `<button data-a="pez" data-d="${id}" data-k="${i}" aria-pressed="${t[id] === i}" ${lv < q ? 'disabled' : ''} aria-label="${n}${lv < q ? `, al livello ${q}` : ''}"><i style="background:${st}"></i><span>${lv < q ? 'Liv. ' + q : n}</span></button>`;
+  const riga = (id, h, nudo) => `<h2 class="st">${h}</h2><div class="scelte">${PEZZI[id].map(([n, q, c, c2], i) => bol(id, i, n, q, c2 ? `linear-gradient(90deg,${c} 50%,${c2} 50%)` : c || nudo)).join('')}</div>`;
+  const colori = (id) => `<div class="scelte colori">${COLORI.map(([n, c], i) => `<button data-a="pez" data-d="${id}" data-k="${i}" aria-pressed="${t[id] === i}" aria-label="${n}"><i style="background:${c}"></i></button>`).join('')}</div>`;
+  return `${riga('legno', 'Legno', '#ddb98a')}<h2 class="st">Grafica</h2><div class="scelte graf">${GRAFICHE.map(([n, f, come], i) => { const ok = haGraf(i); return `<button data-a="pez" data-d="graf" data-k="${i}" aria-pressed="${t.graf === i}" ${ok ? '' : 'disabled'}><i style="${LEGNI[t.legno][2] ? `background:${LEGNI[t.legno][2]}` : 'background:#ddb98a'}">${f ? `<b style="background:${COLORI[t.col][1]};-webkit-mask-image:url(img/g-${f}.webp);mask-image:url(img/g-${f}.webp)"></b>` : ''}</i><span>${ok ? n : come}</span></button>`; }).join('')}</div>${t.graf ? `<h3>Colore della grafica</h3>${colori('col')}` : ''}
+<h2 class="st">Foto o disegno</h2><p>Copre tutta la tavola. Resta solo su questo telefono.</p><div class="riga" style="flex-wrap:wrap"><label class="b p" style="cursor:pointer">${t.foto ? 'Cambia foto' : 'Scegli una foto'}<input type="file" accept="image/*" id="fototav" class="vh"></label>${t.foto ? '<button class="b p o" data-a="fotovia">Togli</button>' : ''}</div>
+<h2 class="st"><label for="scritta">Scritta</label></h2><input class="campo" id="scritta" maxlength="14" placeholder="${esc(S.nome.slice(0, 14))}" value="${esc(t.scritta)}" autocomplete="off"><div id="colS" ${t.scritta ? '' : 'hidden'}><h3>Colore della scritta</h3>${colori('colS')}</div>
+${riga('ruote', 'Ruote', 'none')}${t.ruote ? riga('truck', 'Truck', 'linear-gradient(#f2f4f5,#a9adb1)') : ''}${riga('grip', 'Grip', '#222124')}`;
+}
+const suBanco = () => ora === 'nuova' ? bozza : S;
+const banco2 = (t, vista) => `<div class="banco"><div class="vetrina">${tavola(108, false, vista)}</div><div>${banco(t)}</div></div>`;
+V.garage = () => ({ nav: 'tavola', h: `${ind('tavola', 'La tavola')}<h1 class="go" style="margin:6px 0 4px">Garage</h1><p>Cambi i pezzi, i segni restano. Per ripartire da pulita monta una tavola nuova.</p>${banco2(S, attuale)}` });
+V.nuova = () => { bozza ||= vuota(); return { nav: 'tavola', h: `${ind('tavola', 'La tavola')}<h1 class="go" style="margin:6px 0 4px">Tavola nuova</h1><p>Falla come vuoi tu. Quella vecchia finisce sul muro, con i suoi segni e i suoi sticker.</p>${banco2(bozza, () => bozza)}<div style="height:76px"></div><div class="sotto" style="box-shadow:none"><button class="b" data-a="montala" style="width:100%;background:#F2762B;border-color:#F2762B;color:#161412;font-size:18px;box-shadow:0 8px 24px rgba(0,0,0,.35)">Monta questa tavola</button></div>` }; };
+/* muro delle tavole */
+const inizioT = (m) => m.nata || Math.min(m.fine || Date.now(), ...Object.values(S.fatti)), suQuesta = (m) => Object.keys(S.fatti).filter((k) => S.fatti[k] >= m.nata && S.fatti[k] < (m.fine || Infinity));
+const breve = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: '2-digit' }), nTrick = (n) => `${n} trick`;
+V.muro = () => ({ nav: 'tavola', h: `${ind('tavola', 'La tavola')}<h1 class="go" style="margin:6px 0 4px">Il muro</h1><p>${S.muro.length ? 'Tutte le tavole che hai consumato.' : 'Qui appendi le tavole vecchie, con i loro segni e i loro sticker. La prima arriva quando ne monti una nuova.'}</p><div class="muro">${[...S.muro].reverse().map((m) => `<a href="#m-${m.id}" aria-label="Tavola del ${data(inizioT(m))}">${tavola(84, false, () => m)}<strong>${nTrick(suQuesta(m).length)}</strong><span>${breve(inizioT(m))}</span></a>`).join('')}<a href="#tavola">${tavola(84, false)}<strong>${nTrick(suQuesta(S).length)}</strong><span>Sotto i piedi</span></a></div>` });
+V.appesa = (id) => {
+  const m = S.muro.find((q) => q.id === +id), F = suQuesta(m), g = F.filter((k) => GRIND[pz(k).g.slice(1)]).length, stk = Object.keys(S.stk).filter((k) => S.stk[k] >= m.nata && S.stk[k] < m.fine), gg = Math.max(1, Math.round((m.fine - inizioT(m)) / 864e5)), W = Math.min(150, Math.floor((Math.min(480, document.documentElement.clientWidth) - 32) * .4)), top3 = [...F].sort((a, b) => punti(b) - punti(a)).slice(0, 3);
+  return { nav: 'tavola', h: `${ind('muro', 'Il muro')}<div style="display:grid;grid-template-columns:${W}px 1fr;gap:30px;margin-top:10px;align-items:start"><div style="padding-left:12px;filter:drop-shadow(6px 10px 10px rgba(0,0,0,.35))">${tavola(W, false, () => m)}</div><div style="display:grid;gap:14px"><strong style="font-size:15px">Dal ${breve(inizioT(m))}<br>al ${breve(m.fine)}</strong><div><div class="go">${F.length}</div>trick chiusi</div><div><div class="go">${g}</div>${g === 1 ? 'grind o slide' : 'grind e slide'}</div><div><div class="go">${gg}</div>${gg === 1 ? 'giorno' : 'giorni'}</div></div></div>${top3.length ? `<h2 class="st" style="margin:24px 0 4px">I più difficili</h2>${top3.map((k) => `<a class="riga" href="#t-${k}" style="min-height:56px;border-bottom:1px solid #c5c1b9;text-decoration:none">${th(icone(k)[icone(k).length > 1 ? 1 : 0], 46)}<strong>${nome(k)}</strong></a>`).join('')}` : ''}${stk.length ? `<h2 class="st" style="margin:24px 0 8px">Sticker presi con lei</h2><div class="album">${stk.map((k) => `<div style="display:flex;justify-content:center">${sk(k, 76)}</div>`).join('')}</div>` : ''}<button class="b" data-a="primadopo" data-k="${m.id}" style="width:100%;margin-top:22px">Cartolina prima e dopo</button>` };
+};
+/* ---------- crew ---------- */
+// Per ora gli amici sono finti e nascono qui, sempre uguali. Quelli veri arriveranno con il database online.
+let am = {}, per = 's', bo = null; const rispetto = new Set();
+const lunedi = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
+function periodo(p) {
+  const da = lunedi(); let a = new Date(da); if (p === 's') a.setDate(a.getDate() + 7); else { da.setTime(Date.now()); da.setHours(0, 0, 0, 0); da.setDate(1); a = new Date(da); a.setMonth(a.getMonth() + 1); }
+  return { p, id: p + giorno(da), da: +da, a: +a, gg: Math.ceil((a - Date.now()) / 864e5) };
+}
+const crew = () => S.crew ||= { prova: true, n: 'Cemento Crew', presi: [], duelli: [], pari: Math.max(12, Math.round(conti().pt * .97)), ob: { s: { g: null, io: null }, m: { g: null, io: null } } };
+const oraDi = () => Math.floor(Date.now() / 36e5);
+function amici() {
+  if (!crew().prova) return []; const h = oraDi(); if (am.h === h) return am.v; const L0 = +lunedi(), adesso = Date.now();
+  am = { h, v: FINTI.map((f, fi) => {
+    const R = (x) => sorte(f.n + x), sa = new Set(['roll']), dopo = [], L = [];
+    const ordine = NODI.filter((n) => (n.combo ? n.g - 5 <= f.combo : n.g <= f.g) && (n.g < 1 || R('c' + n.ks[0]) < (f.w.includes(n.w[n.w.length - 1]) ? .95 : .5))).map((n) => ({ n, o: (n.combo ? 2.2 + (n.g - 6) * .8 : n.g) + R('o' + n.ks[0]) * .7 })).sort((a, b) => a.o - b.o);
+    const metti = (k) => { const p = pz(k); L.push(k); sa.add(p.i); if (p.i === 'fs180') sa.add('bs180'); if (p.g) sa.add(p.g); };
+    for (const { n } of ordine) { const k = n.ks[n.ks.length > 1 && R('l' + n.ks[0]) > .6 ? 1 : 0], p = pz(k); if (n.combo && ![p.i, p.g, p.o].every((x) => sa.has(x))) dopo.push(k); else metti(k); }
+    for (const k of dopo) { const p = pz(k); if ([p.i, p.g, p.o].every((x) => sa.has(x))) metti(k); }
+    if (f.pari) { let pt = 0, n = 0; while (n < L.length - 1 && (pt += punti(L[n])) <= crew().pari) n++; L.length = Math.max(2, n + 1); }
+    const prossimo = L.pop(), F = {}, giorni = new Set(); let i = L.length - 1;
+    for (let w = 0; i >= 0 && w < 80; w++) { // dalla settimana di adesso all'indietro
+      const da = L0 - w * 6048e5, passati = w ? 7 : Math.min(7, (adesso - da) / 864e5), quanti = w ? Math.max(1, f.r + Math.round(R('q' + w) * 2 - 1)) : f.ora;
+      const ts = Array.from({ length: quanti }, (_, j) => { let t = da + Math.floor(R(`g${w}-${j}`) * Math.ceil(passati)) * 864e5 + (14 + R(`h${w}-${j}`) * 7) * 36e5; if (t > adesso) t = Math.max(da + 6e4, adesso - (1 + R('p' + j) * 9) * 36e5); return Math.min(t, adesso); }).sort((a, b) => b - a);
+      for (const t of ts) { if (i < 0) break; F[L[i--]] = Math.round(t); giorni.add(giorno(t)); } if (w && R('x' + w) > .4) giorni.add(giorno(da + 5 * 864e5 + 6e7));
+    }
+    const m = { id: f.n.toLowerCase(), n: f.n, c: f.c, F, giorni, prossimo, ob: f.ob }; Object.assign(m, statoDi(F));
+    m.t = { ...okPezzi({}, f.t), tav: f.sk.map((k, j) => ({ k, x: j % 2 ? .7 : .3, y: .55 + j * (2.7 / Math.max(1, f.sk.length - 1)), g: Math.round(R('s' + j) * 40 - 20), z: .4 })), u: usuraDi(F, m.lv) }; return m;
+  }) }; return am.v;
+}
+function statoDi(F) { let pt = 0, co = 0, best = null; for (const k in F) { pt += punti(k); if (combo(k) && !spec[k]) { co++; if (!best || punti(k) > punti(best)) best = k; } } return { pt, lv: livello(pt), tot: Object.keys(F).length, combo: co, best }; }
+function usuraDi(F, lv) { const g = Object.keys(F).map((k) => pz(k).g.slice(1)), u = {}; for (const z in ZONE) { const n = g.filter((q) => ZONE[z][0].includes(q)).length; u[z] = n ? ZONE[z][1].filter((q) => n + (lv - 1) / 4 >= q).length : 0; } u.ruote = G_RUOTE.filter((q) => g.length >= q).length; return u; }
+function io() { const d = new Set(S.diario.map((q) => giorno(q.t))); for (const k in S.fatti) d.add(giorno(S.fatti[k])); for (const k in S.prove) (S.prove[k][2] || []).forEach((q) => d.add(q)); const x = conti(); return { id: 'io', n: 'Tu', c: '#F2762B', F: S.fatti, giorni: d, lv: x.lv, pt: x.pt, tot: x.tot, combo: x.combo, t: attuale() }; }
+const tutti = () => [io(), ...amici()];
+/* obiettivi: si misurano da soli sui trick chiusi */
+const misura = (m, t, da, a) => t === 'giorni' ? [...m.giorni].filter((g) => { const x = +new Date(g + 'T12:00'); return x >= da && x < a; }).length : Object.keys(m.F).reduce((n, k) => m.F[k] >= da && m.F[k] < a ? n + (t === 'punti' ? punti(k) : t === 'combo' ? +(combo(k) && !spec[k]) : 1) : n, 0);
+const MINIMO = { trick: 2, combo: 1, giorni: 2, punti: 50 };
+const ritmo = (m, t, p) => { const q = periodo(p).da, w = [1, 2, 3, 4].map((i) => misura(m, t, q - i * 6048e5, q - (i - 1) * 6048e5)).sort((x, y) => x - y), n = (w[1] + w[2]) / 2; return Math.max(MINIMO[t], n) * (p === 's' ? 1 : 4); }; // la settimana tipo dell'ultimo mese
+function taglie(ms, t, p, fatti_ = 0) { // tre misure: facile, giusta, tosta
+  const b = ms.reduce((a, m) => a + ritmo(m, t, p), 0), st = t === 'punti' ? (ms.length > 1 ? 50 : 10) : ms.length > 1 && b > 12 ? 5 : 1, max = t === 'giorni' ? (p === 's' ? 7 : 28) * ms.length : Infinity, out = [];
+  [.85, 1.2, 1.6].forEach((x, i) => { out.push(Math.min(max - (2 - i) * st, Math.max(Math.ceil(b * x / st) * st, (out[i - 1] || 0) + st, (Math.floor(fatti_ / st) + 1 + i) * st))); }); return out;
+}
+const PREMI = { s: [20, 40, 70], m: [60, 120, 200] };
+const valeOb = (o) => PREMI[o.id[0]][o.q];
+function obiettivo(p, chi) { // quello di adesso; a periodo nuovo riparte con lo stesso tipo
+  const q = periodo(p), c = crew(), v = c.ob[p][chi]; if (v?.id === q.id) return v; const g = chi === 'g', ms = g ? tutti() : [io()]; let t = v?.t && v.t !== 'k' ? v.t : g ? (p === 's' ? 'trick' : 'combo') : p === 's' ? 'giorni' : 'trick', z = v ? v.q : 1;
+  return c.ob[p][chi] = { id: q.id, t, n: taglie(ms, t, p, ms.reduce((a, m) => a + misura(m, t, q.da, q.a), 0))[z], q: z };
+}
+const fattoOb = (m, o) => { const p = periodo(o.id[0]); return o.t === 'k' ? +(m.F[o.k] !== undefined) : misura(m, o.t, p.da, p.a); };
+const testoOb = (o) => o.t === 'k' ? `Chiudi ${nome(o.k).toLowerCase()}` : TIPI[o.t][1](o.n);
+function obAmico(m, p) { const [t, q] = m.ob[p === 's' ? 0 : 1], id = periodo(p).id; return t === 'k' ? { id, t, q: 1, n: 1, k: q ? Object.keys(m.F).sort((a, b) => m.F[b] - m.F[a])[0] : m.prossimo } : { id, t, q, n: taglie([m], t, p)[q] }; }
+function obiettiviFatti() { // i tuoi valgono punti veri; quelli di gruppo no, finché gli amici sono finti
+  const c = crew(); for (const p of ['s', 'm']) { const o = obiettivo(p, 'io'); if (c.presi.includes(o.id) || fattoOb(io(), o) < o.n) continue; c.presi.push(o.id); S.extra += valeOb(o); setTimeout(avviso, 2700, `Obiettivo centrato: +${valeOb(o)} punti`); }
+}
+const faccia = (m, z = 40) => `<span class="faccia" style="--c:${m.c};width:${z}px;height:${z}px;font-size:${Math.round(z * .46)}px" aria-hidden="true">${esc((m.id === 'io' ? S.nome || 'T' : m.n)[0].toUpperCase())}</span>`;
+const quantoFa = (t) => { const h = Math.floor((Date.now() - t) / 36e5); return h < 1 ? 'poco fa' : h < 24 ? `${h} ${h === 1 ? 'ora' : 'ore'} fa` : h < 48 ? 'ieri' : `${Math.floor(h / 24)} giorni fa`; };
+const scade = (q) => q.gg <= 1 ? 'Ultimo giorno' : `Mancano ${q.gg} giorni`;
+const spicchi = (v, n) => `<div class="spicchi" aria-hidden="true">${v.filter(([, x]) => x).map(([m, x]) => `<i style="background:${m.c};flex:${x} 0 0"></i>`).join('')}${v.reduce((a, [, x]) => a + x, 0) < n ? `<i class="resto" style="flex:${n - v.reduce((a, [, x]) => a + x, 0)} 0 0"></i>` : ''}</div>`;
+const quota = (o) => { const q = periodo(o.id[0]), v = tutti().map((m) => [m, misura(m, o.t, q.da, q.a)]).sort((a, b) => b[1] - a[1]); return { q, v, n: v.reduce((a, [, x]) => a + x, 0) }; };
+function invitoCrew() { if (!crew().prova) return ''; const o = obiettivo('s', 'g'), { v, n, q } = quota(o); return `<a class="card" href="#crew" style="display:block;position:relative;margin-top:12px;text-decoration:none"><div class="riga tra"><strong class="st">${esc(crew().n)}</strong><span style="font-size:14px">${scade(q)}</span></div><p style="margin:6px 0 8px"><strong>${n} ${TIPI[o.t][2]} su ${o.n}</strong>, insieme</p>${spicchi(v, o.n)}${crew().duelli.filter((d) => !esito(d)).slice(0, 2).map((d) => `<p style="margin-top:10px"><strong>Sfida con ${cap(d.chi)}:</strong> ${nome(d.mio).toLowerCase()}</p>`).join('')}</a>`; }
+const perBtn = () => `<div class="fasce sottili" role="group" aria-label="Periodo">${[['s', 'Settimana'], ['m', 'Mese']].map(([k, t]) => `<button data-a="per" data-k="${k}" aria-pressed="${per === k}">${t}</button>`).join('')}</div>`;
+const mioOb = () => { const o = obiettivo(per, 'io'), n = Math.min(o.n, fattoOb(io(), o)), ok = n >= o.n; return `<section class="card"><div class="riga tra"><strong>Il tuo</strong>${ok ? `<span class="giud">Centrato, +${valeOb(o)} punti</span>` : `<span style="font-size:14px">vale ${valeOb(o)} punti</span>`}</div><h3 class="st" style="margin:8px 0 10px">${testoOb(o)}</h3><div class="riga">${o.t === 'k' ? '' : `<span style="flex:1">${barra(n / o.n * 100, 'var(--F)')}</span><strong>${n} su ${o.n}</strong>`}</div>${ok ? '' : `<div class="riga" style="margin-top:12px"><button class="b c" style="border-color:var(--k)" data-a="cambiaob" data-k="io">Cambia</button>${o.t === 'k' ? `<a class="b" href="#t-${o.k}">Provalo</a>` : ''}</div>`}</section>`; };
+V.crew = () => {
+  const c = crew(), A_ = amici(), T = tutti(), testa = `<div class="riga" style="gap:12px">${sk('teschio', 74)}<div style="flex:1"><h1 class="go" style="font-size:46px;overflow-wrap:anywhere">${esc(c.n)}</h1><span style="font-size:15px">${A_.length ? `${T.length} skater` : 'Solo tu, per ora'}</span></div></div>`;
+  if (!A_.length) return { c: 'grip', h: `${testa}<p style="margin:14px 0">Gli amici veri si potranno invitare quando l’app sarà sul suo sito. Intanto i tuoi obiettivi funzionano già.</p>${perBtn()}<div style="height:12px"></div>${mioOb()}<button class="b o" data-a="finti" data-k="1" style="width:100%;margin-top:16px">Riempi con skater finti</button>` };
+  const g = obiettivo(per, 'g'), { q, v, n } = quota(g), ok = n >= g.n, mx = Math.max(1, v[0][1]);
+  const fine = A_.map((m) => { const o = obAmico(m, per), x = Math.min(o.n, fattoOb(m, o)); return { m, o, x, ok: x >= o.n }; }), centrati = fine.filter((f) => f.ok).length + (fattoOb(io(), obiettivo(per, 'io')) >= obiettivo(per, 'io').n);
+  const news = A_.flatMap((m) => Object.keys(m.F).map((k) => [m, k, m.F[k]])).sort((a, b) => b[2] - a[2]).slice(0, 6);
+  if (duelliFatti()) salva();
+  return { c: 'grip', h: `${testa}<p class="finti">Skater finti, per vedere come viene. <button class="lk" data-a="finti" data-k="0">Toglili</button></p>
+<div class="appese">${T.map((m) => `<a href="${m.id === 'io' ? '#tavola' : '#s-' + m.id}" aria-label="${m.n}, livello ${m.lv}">${tavola(62, false, () => m.t)}<strong>${m.n}</strong><span>Livello ${m.lv}</span></a>`).join('')}</div>
+${perBtn()}<h2 class="st" style="margin:20px 0 8px">Tutti insieme</h2><section class="card"><div class="riga tra"><span style="font-size:14px">${scade(q)}</span>${ok ? '<span class="giud">Centrato</span>' : ''}</div><div class="riga" style="align-items:baseline;gap:8px;margin:6px 0 8px"><span class="go" style="font-size:68px">${n}</span><strong style="font-size:19px">su ${g.n} ${TIPI[g.t][2]}</strong></div>${spicchi(v, g.n)}<ol class="conta">${v.map(([m, x]) => `<li>${faccia(m, 30)}<strong>${m.n}</strong><span>${barra(x / mx * 100, m.c)}</span><b>${x}</b></li>`).join('')}</ol><p style="font-size:14px;color:var(--gy);margin:8px 0">Se lo centrate, ${valeOb(g)} punti a testa. Con gli skater finti non si sommano.</p>${ok ? '' : '<button class="b c" style="width:100%;border-color:var(--k)" data-a="cambiaob" data-k="g">Cambia obiettivo</button>'}</section>
+<div class="riga tra" style="margin:24px 0 8px"><h2 class="st">Uno per uno</h2><strong>${centrati} su ${T.length} centrati</strong></div>${mioOb()}<ul class="uno">${fine.map(({ m, o, x, ok }) => `<li><a href="#s-${m.id}">${faccia(m, 42)}<span><strong>${m.n}</strong><br>${testoOb(o)}${o.t === 'k' ? '' : `<span class="riga" style="margin-top:5px"><span style="flex:1">${barra(x / o.n * 100, m.c)}</span></span>`}</span>${ok ? `<span class="ok2">${sv(SPUNTA, 20, 4.5)}</span>` : `<b>${o.t === 'k' ? 'Ci prova' : `${x}/${o.n}`}</b>`}</a></li>`).join('')}</ul>
+${sfideH()}
+<h2 class="st" style="margin:24px 0 4px">Ultimi chiusi</h2><ul class="news">${news.map(([m, k, t]) => { const id = m.id + k, su = rispetto.has(id); return `<li>${faccia(m, 42)}<a href="#t-${k}"><strong>${m.n}</strong> ha chiuso <strong>${nome(k).toLowerCase()}</strong><br><small>${quantoFa(t)}</small></a><button data-a="rispetto" data-k="${id}" aria-pressed="${su}" aria-label="Rispetto a ${m.n}">${sk('mano', 40)}</button></li>`; }).join('')}</ul>
+<label for="nomecrew" style="font-weight:700;display:block;margin:22px 0 6px">Nome della crew</label><input id="nomecrew" class="campo" maxlength="18" value="${esc(c.n)}" autocomplete="off">` };
+};
+/* sfide a due: vince chi chiude per primo */
+const doveE = (k) => { const t = sulCosa(k); return t ? cap(t) + ', ' : 'A terra, '; }, conDove = (k) => { const w = mondo(k); return nome(k) + (w === 'R' || w === 'B' ? `<br>${sulCosa(k)}` : ''); };
+let bd = null; const SETTE = 7 * 864e5;
+const stessoLivello = (m) => Math.abs(m.lv - conti().lv) <= Math.max(1, Math.round(conti().lv * .12));
+function provabili(F) { const q = quelloCheSai(F), h = new Set(F); return NODI.filter((n) => !n.ks.some((k) => h.has(k))).map((n) => n.ks[0]).filter((k) => combo(k) ? forza(k) <= q.mano + 3 && !manca(k, F).length : forza(k) <= Math.max(3, q.solo + 2)).map((k, i) => [k, Math.abs(forza(k) - (combo(k) ? q.mano + 1 : q.solo + .5)) + i * .001]).sort((a, b) => a[1] - b[1]).map(([k]) => k); }
+const mieiTrick = () => Object.keys(S.fatti), occupati = () => crew().duelli.filter((d) => !d.e).map((d) => d.mio);
+function mazzo(m) { const o = occupati(), io_ = provabili(mieiTrick()).filter((k) => !o.includes(k)), F = Object.keys(m.F), suoi = provabili(F), h = new Set(suoi); return { stesso: stessoLivello(m) ? io_.filter((k) => h.has(k)).slice(0, 5) : [], miei: io_.slice(0, 5), suoi: suoi.slice(0, 6) }; }
+// lo skater finto ci mette qualche giorno, e una volta su quattro non ce la fa
+const suoArrivo = (d) => { const x = sorte(d.chi + d.t); return x > .75 ? Infinity : d.t + (1 + x * 7) * 864e5; };
+function esito(d) { if (d.e) return d.e; const mio = S.fatti[d.mio] >= d.t ? S.fatti[d.mio] : Infinity, suo = suoArrivo(d), fine = d.t + SETTE; if (mio <= Math.min(suo, fine)) return 'vinta'; if (suo <= Math.min(Date.now(), fine)) return 'persa'; return Date.now() > fine ? 'pari' : ''; }
+function duelliFatti() { let n = 0; for (const d of crew().duelli) if (!d.e) { const e = esito(d); if (e) { d.e = e; n++; const f = FINTI.find((q) => q.n.toLowerCase() === d.chi); setTimeout(avviso, 2700, e === 'vinta' ? `Sfida vinta contro ${f.n}!` : e === 'persa' ? `${f.n} ha chiuso per primo` : `Sfida con ${f.n}: nessuno dei due`); } } return n; }
+const palline = (n, c) => `<span class="palline" style="--c:${c}" role="img" aria-label="${n} su 5">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < n ? 'si' : ''}"></i>`).join('')}</span>`;
+function duelloH(d) {
+  const m = amici().find((q) => q.id === d.chi); if (!m) return ''; const e = esito(d), a = suoArrivo(d), suo = e === 'persa' ? 5 : Math.min(4, Math.floor((Date.now() - d.t) / ((a === Infinity ? 9 * 864e5 : a - d.t) / 5))), mio = fatto(d.mio) && S.fatti[d.mio] >= d.t ? 5 : Math.min(5, S.prove[d.mio]?.[0] || 0), gg = Math.max(1, Math.ceil((d.t + SETTE - Date.now()) / 864e5));
+  const lato = (p, k, n) => `<div>${faccia(p, 40)}<strong>${p.n}</strong>${th(icone(k)[icone(k).length > 1 ? 1 : 0], 64)}<span class="qk">${conDove(k)}</span>${palline(n, p.c)}</div>`, Io = { id: 'io', n: 'Tu', c: '#F2762B' };
+  return `<section class="card duello">${e ? `<span class="giud ${e === 'vinta' ? '' : 'no'}">${{ vinta: 'Hai vinto tu', persa: `Ha vinto ${m.n}`, pari: 'Nessuno dei due' }[e]}</span>` : `<span style="font-size:14px">${gg === 1 ? 'Ultimo giorno' : `Mancano ${gg} giorni`}</span>`}<div class="versus">${lato(Io, d.mio, mio)}<span class="go">vs</span>${lato(m, d.suo, suo)}</div>${e ? '' : `<a class="b" href="#t-${d.mio}">Provalo</a>`}</section>`;
+}
+function proposta() { // Samir ti sfida, una volta a settimana
+  const m = amici().find((q) => q.id === 'samir'), da = periodo('s').da; if (!m || crew().duelli.some((d) => d.chi === 'samir' && (d.t >= da || !d.e))) return null; const z = mazzo(m), pick = (l, x) => l.length ? l[Math.floor(sorte(da + x) * l.length)] : null, st = pick(z.stesso, 'st'), mio = st || pick(z.miei, 'mio'), suo = st || pick(z.suoi, 'suo'); return mio && suo ? { m, mio, suo } : null;
+}
+function sfideH() {
+  const D = crew().duelli, ap = D.filter((d) => !esito(d)), chiusi = D.filter((d) => esito(d)), da = Date.now() - SETTE, v = chiusi.filter((d) => esito(d) === 'vinta').length, p = chiusi.filter((d) => esito(d) === 'persa').length, pr = proposta();
+  return `<div class="riga tra" style="margin:24px 0 8px"><h2 class="st">Uno contro uno</h2>${chiusi.length ? `<strong>${v} ${v === 1 ? 'vinta' : 'vinte'}, ${p} ${p === 1 ? 'persa' : 'perse'}</strong>` : ''}</div>${ap.map(duelloH).join('')}${pr ? `<section class="card duello"><strong>Samir ti sfida</strong><div class="versus"><div>${th(icone(pr.mio)[icone(pr.mio).length > 1 ? 1 : 0], 64)}<strong>A te</strong><span class="qk">${conDove(pr.mio)}</span></div><span class="go">vs</span><div>${th(icone(pr.suo)[icone(pr.suo).length > 1 ? 1 : 0], 64)}<strong>A Samir</strong><span class="qk">${conDove(pr.suo)}</span></div></div><button class="b" data-a="accetta" style="width:100%">Accetta la sfida</button></section>` : ''}${chiusi.filter((d) => d.t + SETTE > da).slice(-2).reverse().map(duelloH).join('')}<a class="b c" href="#duello" data-a="nuovoduello">Sfida uno skater</a>`;
+}
+V.duello = () => {
+  const A_ = amici(); if (!A_.length) return V.crew(); if (!bd || !A_.some((m) => m.id === bd.chi)) bd = { chi: (A_.find(stessoLivello) || A_[0]).id };
+  const m = A_.find((q) => q.id === bd.chi), z = mazzo(m), pari = stessoLivello(m), gia = crew().duelli.some((d) => d.chi === m.id && !esito(d)); if (!z.stesso.length) bd.modo = 'ognuno'; else bd.modo ||= 'stesso';
+  const l = bd.modo === 'stesso' ? z.stesso : z.miei; if (!l.includes(bd.mio)) bd.mio = l[0]; if (bd.modo === 'stesso') bd.suo = bd.mio; else if (!z.suoi.includes(bd.suo)) bd.suo = z.suoi[0];
+  return { c: 'grip', nav: 'crew', h: `${ind('crew', 'Crew')}<h1 class="go" style="margin:6px 0 12px;font-size:48px">Uno contro uno</h1><h2 class="st" style="margin-bottom:8px">Chi sfidi</h2><div class="scegli">${A_.map((q) => `<button data-a="dchi" data-k="${q.id}" aria-pressed="${q.id === m.id}">${faccia(q, 44)}<strong>${q.n}</strong><span>Liv. ${q.lv}</span></button>`).join('')}</div>
+<p style="margin:14px 0 10px">${pari ? (z.stesso.length ? `Tu e ${m.n} siete allo stesso livello: potete giocarvi lo stesso trick.` : `Siete allo stesso livello, ma adesso non c’è un trick che manca a tutti e due. Uno a testa.`) : `Tu sei al livello ${conti().lv}, ${m.n} al ${m.lv}. Un trick a testa, ognuno alla sua altezza.`}</p>${z.stesso.length ? `<div class="fasce sottili">${[['stesso', 'Stesso trick'], ['ognuno', 'Uno a testa']].map(([k, t]) => `<button data-a="dmodo" data-k="${k}" aria-pressed="${bd.modo === k}">${t}</button>`).join('')}</div>` : ''}
+<h2 class="st" style="margin:22px 0 8px">${bd.modo === 'stesso' ? 'Il trick da chiudere' : 'Il tuo trick'}</h2><div class="tipi">${l.map((k) => `<button data-a="dmio" data-k="${k}" aria-pressed="${bd.mio === k}">${th(icone(k)[icone(k).length > 1 ? 1 : 0], 48)}<span><strong>${nome(k)}</strong><br>${doveE(k)}difficoltà ${diff(k)} su 10</span></button>`).join('')}</div>${bd.modo === 'ognuno' && bd.suo ? `<div class="riga tra" style="margin:22px 0 8px"><h2 class="st">A ${m.n} tocca</h2>${z.suoi.length > 1 ? '<button class="lk" data-a="dsuo">Cambia</button>' : ''}</div><section class="card riga">${th(icone(bd.suo)[icone(bd.suo).length > 1 ? 1 : 0], 52)}<span><strong>${nome(bd.suo)}</strong><br><span style="font-size:15px">${doveE(bd.suo)}difficoltà ${diff(bd.suo)} su 10</span></span></section>` : ''}
+<p style="font-size:15px;margin:18px 0 12px">Avete 7 giorni. Vince chi arriva per primo a 5 su 5. Gli skater finti chiudono da soli dopo qualche giorno.</p>${gia ? `<p><strong>Hai già una sfida aperta con ${m.n}.</strong></p>` : bd.mio && bd.suo ? '<button class="b" data-a="lancia" style="width:100%;background:#F2762B;border-color:#F2762B;color:#161412;font-size:18px">Lancia la sfida</button>' : '<p><strong>Non c’è un trick adatto adesso.</strong> Chiudine uno e riprova.</p>'}` };
+};
+V.skater = (id) => {
+  const m = amici().find((q) => q.id === id), W = Math.min(150, Math.floor((Math.min(480, document.documentElement.clientWidth) - 32) * .4)), K = Object.keys(m.F).sort((a, b) => m.F[b] - m.F[a]), rubo = K.filter((k) => !fatto(k) && adatto(k)).slice(0, 3);
+  const riga = (k, d) => `<a class="voce" style="grid-template-columns:52px 1fr auto" href="#t-${k}">${th(icone(k)[icone(k).length > 1 ? 1 : 0], 50)}<span><strong>${nome(k)}</strong><br><small>${d}</small></span>${fatto(k) ? sv(SPUNTA, 22, 4) : sv(DX, 20)}</a>`;
+  return { nav: 'crew', h: `${ind('crew', 'Crew')}<div class="riga tra" style="align-items:flex-end"><h1 class="go" style="font-size:64px">${m.n}</h1><strong>Livello ${m.lv}</strong></div><div style="display:grid;grid-template-columns:${W}px 1fr;gap:30px;margin-top:16px;align-items:start"><div style="padding-left:12px;filter:drop-shadow(6px 10px 10px rgba(0,0,0,.35))">${tavola(W, false, () => m.t)}</div><div style="display:grid;gap:14px"><div><div class="go">${m.tot}</div>trick chiusi</div><div><div class="go">${m.combo}</div>combo</div><div><div class="go">${m.giorni.size}</div>giorni in skate</div>${['s', 'm'].map((p) => { const o = obAmico(m, p), x = Math.min(o.n, fattoOb(m, o)); return `<div style="font-size:15px"><strong>${p === 's' ? 'Questa settimana' : 'Questo mese'}</strong><br>${testoOb(o)}<br>${x >= o.n ? 'Centrato' : o.t === 'k' ? 'Ci sta provando' : `${x} su ${o.n}`}</div>`; }).join('')}</div></div>
+<button class="b" data-a="nuovoduello" data-k="${m.id}" style="width:100%;margin-top:20px">Sfida ${m.n}</button>${rubo.length ? `<h2 class="st" style="margin:24px 0 4px">Fatteli insegnare</h2>${rubo.map((k) => riga(k, 'Alla tua altezza')).join('')}` : ''}<h2 class="st" style="margin:24px 0 4px">Ultimi chiusi</h2>${K.slice(0, 5).map((k) => riga(k, quantoFa(m.F[k]))).join('')}<p style="font-size:14px;color:var(--gy);margin-top:16px">Skater finto, messo per prova.</p>` };
+};
+V.obiettivo = () => {
+  if (!bo) { const o = obiettivo(per, 'io'); bo = { chi: 'io', t: o.t, q: o.q, k: o.k }; } const g = bo.chi === 'g', ms = g ? tutti() : [io()], q = periodo(per), P5 = prossimi(5); if (bo.t === 'k' && !P5.includes(bo.k)) bo.k = P5[0];
+  const fino = bo.t === 'k' ? 0 : ms.reduce((a, m) => a + misura(m, bo.t, q.da, q.a), 0), tg = bo.t === 'k' ? [1, 1, 1] : taglie(ms, bo.t, per, fino);
+  return { c: 'grip', nav: 'crew', h: `${ind('crew', 'Crew')}<h1 class="go" style="margin:6px 0 12px;font-size:48px">${g ? 'Obiettivo di tutti' : 'Il tuo obiettivo'}</h1>${perBtn()}<h2 class="st" style="margin:22px 0 8px">Che cosa contate</h2><div class="tipi">${Object.entries(TIPI).filter(([t]) => !g || t !== 'k').map(([t, [n, , , d, i]]) => `<button data-a="obt" data-k="${t}" aria-pressed="${bo.t === t}">${th(i, 48)}<span><strong>${n}</strong><br>${d}</span></button>`).join('')}</div>
+${bo.t === 'k' ? `<h2 class="st" style="margin:22px 0 8px">Quale trick</h2><div class="tipi">${P5.map((k) => `<button data-a="obk" data-k="${k}" aria-pressed="${bo.k === k}">${th(icone(k)[icone(k).length > 1 ? 1 : 0], 48)}<span><strong>${nome(k)}</strong><br>${MONDI[mondo(k)] || 'Speciale'}</span></button>`).join('')}</div>` : `<h2 class="st" style="margin:22px 0 4px">Quanto</h2><p style="font-size:15px;margin-bottom:8px">Calcolato sul ${g ? 'vostro' : 'tuo'} ritmo dell’ultimo mese${fino ? `. Finora: ${fino}` : ''}.</p><div class="fasce">${['Facile', 'Giusto', 'Tosto'].map((n, i) => `<button data-a="obq" data-k="${i}" aria-pressed="${bo.q === i}"><strong style="font-size:26px">${tg[i]}</strong><span>${n}, ${PREMI[per][i]} punti</span></button>`).join('')}</div>`}<button class="b" data-a="fissa" style="width:100%;margin-top:22px;background:#F2762B;border-color:#F2762B;color:#161412;font-size:18px">Fissa l’obiettivo</button>` };
+};
+document.addEventListener('change', (e) => { if (e.target.id !== 'nomecrew') return; crew().n = e.target.value.trim().slice(0, 18) || 'Cemento Crew'; salva(); vai(); });
+
+/* sessione di oggi */
+function treOggi() {
+  const F = Object.keys(S.fatti).filter((k) => !spec[k]).sort((a, b) => forza(a) - forza(b)), nuovo = prossimi(1)[0], out = [];
+  const facili = F.slice(0, Math.max(3, Math.ceil(F.length / 3))); out.push(facili.length ? caso(facili) : 'r-ollie');
+  const meta = [...S.prova.filter((k) => k !== nuovo), ...F.filter((k) => (S.prove[k]?.[0] || 0) < 10)].filter((k) => !out.includes(k)); out.push(meta.length ? caso(meta.slice(0, 12)) : ['r-shove', 'r-fs180', 'r-ollie'].find((k) => !out.includes(k) && k !== nuovo));
+  out.push([nuovo, ...prossimi(4)].find((k) => !out.includes(k))); return out;
+}
+function archivia() { const s = S.ses, v = Object.values(s.l); S.ses = null; if (!v.length && !s.n.length) return false; S.diario.push({ t: s.t, min: Math.round((Date.now() - s.t) / 6e4), ok: v.reduce((a, q) => a + q[0], 0), giu: v.reduce((a, q) => a + q[1], 0), n: s.n, pt: s.n.reduce((a, k) => a + punti(k), 0) }); S.diario = S.diario.slice(-200); return true; }
+const RUOLO = ['Per scaldarti', 'Da migliorare', 'Quello nuovo'];
+const riepilogo = (d) => `<div class="num" style="margin:10px 0"><div><div class="go">${d.ok}</div>chiusi</div><div><div class="go">${d.giu}</div>cadute</div><div><div class="go">${d.n.length}</div>${d.n.length === 1 ? 'trick nuovo' : 'trick nuovi'}</div></div>${d.n.length ? `<p style="font-size:15px"><strong>Nuovi:</strong> ${d.n.map(nome).join(', ')}</p>` : ''}`;
+V.sessione = () => {
+  const s = S.ses, top = ind('sfide', 'Sfide');
+  if (!s) { const u = S.diario.at(-1), oggi = u && giorno(u.t) === giorno(Date.now());
+    return { c: 'grip', nav: 'sfide', h: `${top}<h1 class="go" style="margin:6px 0 10px">Sessione</h1>${oggi ? `<section class="card" style="margin-bottom:16px"><h2 class="st">Oggi hai fatto così</h2>${riepilogo(u)}<button class="b" data-a="cartses" style="width:100%;margin-top:12px">Crea la cartolina</button></section>` : ''}<p style="margin-bottom:14px">Tre trick per oggi: uno per scaldarti, uno da migliorare, uno nuovo. A fine giornata vedi com’è andata.</p><button class="b" data-a="sesvia" style="width:100%;background:#F2762B;border-color:#F2762B;color:#161412">Sto skatando</button>${S.diario.length ? `<h2 class="st" style="margin:26px 0 6px">Le ultime sessioni</h2>${S.diario.slice(-12).reverse().map((d) => `<div class="riga tra" style="min-height:48px;border-bottom:1px solid #4a4641"><strong>${data(d.t)}</strong><span style="font-size:15px">${d.ok} chiusi, ${d.giu} ${d.giu === 1 ? 'caduta' : 'cadute'}, ${d.n.length} ${d.n.length === 1 ? 'nuovo' : 'nuovi'}</span></div>`).join('')}` : ''}` }; }
+  const tutti = Object.values(s.l), extra = Object.keys(s.l).filter((k) => !s.ks.includes(k));
+  return { c: 'grip', nav: 'sfide', h: `${top}<div class="riga tra"><h1 class="go" style="margin:6px 0 10px">Sessione</h1><strong style="text-align:right">${tutti.reduce((a, v) => a + v[0], 0)} chiusi<br>${tutti.reduce((a, v) => a + v[1], 0)} cadute</strong></div>${s.ks.map((k, i) => { const v = s.l[k] || [0, 0]; return `<section class="card" style="margin-bottom:10px"><div class="riga tra"><span style="font-size:14px;font-weight:700">${RUOLO[i]}</span><button class="lk" data-a="sescambia" data-k="${i}" style="margin:-10px 0">Cambia</button></div><a class="riga" href="#t-${k}" style="text-decoration:none">${th(icone(k)[icone(k).length > 1 ? 1 : 0], 58)}<span><strong class="st">${nome(k)}</strong><br><span style="font-size:14px">${v[0]} chiusi, ${v[1]} ${v[1] === 1 ? 'caduta' : 'cadute'}</span></span></a><div class="riga" style="margin-top:8px"><button class="b c" style="border-color:var(--k)" data-a="cado" data-k="${k}">Caduta</button><button class="b" data-a="provo" data-k="${k}">Chiuso</button></div></section>`; }).join('')}${extra.length ? `<p style="font-size:15px;margin:4px 0 12px">Hai provato anche: ${extra.map(nome).join(', ')}.</p>` : ''}<div class="riga"><a class="b o" href="#dado">Tira il dado</a><button class="b c" data-a="sesfine">Fine sessione</button></div>` };
+};
+/* dado */
+let uscito = null, gira = false, scossa = false;
+const DADI = { so: 'Quelli che so', nuovi: 'Da imparare', tutto: 'Tutto' };
+function tira() {
+  const F = Object.keys(S.fatti).filter((k) => !spec[k]), T = NODI.flatMap((n) => n.ks);
+  let p = S.dado === 'so' ? F : S.dado === 'nuovi' ? prossimi(12) : T; if (S.dado === 'tutto') p = T.filter((k) => adatto(k));
+  if (!p.length) p = ['r-ollie', 'r-shove', 'r-fs180']; const q = p.filter((k) => k !== uscito); return caso(q.length ? q : p);
+}
+V.dado = () => ({ c: 'grip', nav: 'sfide', h: `${ind('sfide', 'Sfide')}<h1 class="go" style="margin:6px 0 10px">Dado</h1><div class="riga" style="gap:6px">${Object.entries(DADI).map(([k, t]) => `<button class="b p ${S.dado === k ? 'c' : 'o'}" style="flex:1;padding:0 4px" data-a="dadomodo" data-k="${k}" aria-pressed="${S.dado === k}">${t}</button>`).join('')}</div><button class="cubo ${gira ? 'gira' : ''}" data-a="tira" aria-label="Tira il dado">${uscito ? tri(uscito, icone(uscito).length > 1 ? 82 : 168) : sk('otto', 168)}</button><div aria-live="polite" style="text-align:center;min-height:92px">${uscito && !gira ? `<h2 class="st" style="font-size:33px">${nome(uscito)}</h2><p style="margin-top:6px">${MONDI[mondo(uscito)]}, difficoltà ${diff(uscito)} su 10. <a href="#t-${uscito}">Come si fa</a></p>` : `<p style="font-size:18px">${gira ? 'Gira' : 'Tocca il dado: esce il trick da chiudere adesso.'}</p>`}</div>${uscito && !gira ? `<div class="riga"><button class="b o" data-a="dcado">Caduta</button><button class="b c" data-a="dchiudo">Chiuso</button></div>` : ''}${window.DeviceMotionEvent && matchMedia('(pointer:coarse)').matches && !scossa ? '<button class="lk" data-a="scossa" style="width:100%;justify-content:center;margin-top:8px">Tiralo scuotendo il telefono</button>' : ''}${scossa ? '<p style="text-align:center;margin-top:16px">Scuoti il telefono per tirarlo di nuovo.</p>' : ''}` });
+/* linea perfetta */
+function nuovaLinea(g) {
+  const n = Math.min(6, 3 + Math.floor((g - 1) / 3)); let p = Object.keys(S.fatti).filter((k) => !spec[k]); for (const k of [...prossimi(8), 'r-ollie', 'r-shove', 'r-fs180', 'r-bs180', 'r-fshove', 'f-ollie', 'n-ollie']) { if (p.length >= n + 2) break; if (!p.includes(k)) p.push(k); }
+  p.sort((a, b) => forza(a) - forza(b)); const da = Math.min(Math.max(0, p.length - n - 2), Math.round((p.length - n) * Math.min(1, (g - 1) / 12))), z = p.slice(da, da + n + 4), ks = []; while (ks.length < n) ks.push(...z.splice(Math.floor(Math.random() * z.length), 1)); return { g, ks, i: 0, giu: 0 };
+}
+V.linea = () => {
+  const l = S.lin ||= nuovaLinea(1), fine = l.i >= l.ks.length, pt = l.g * 20;
+  return { c: 'grip', nav: 'sfide', h: `${ind('sfide', 'Sfide')}<div class="riga tra" style="align-items:flex-end"><h1 class="go" style="margin:6px 0 10px">Linea</h1><strong style="margin-bottom:12px">Numero ${l.g}</strong></div><p style="margin-bottom:14px">Chiudili tutti di fila. Se cadi, si riparte dal primo.</p><ol class="linea">${l.ks.map((k, i) => `<li class="${i < l.i ? 'fatto' : i === l.i ? 'ora' : ''}">${th(icone(k)[icone(k).length > 1 ? 1 : 0], 56)}<strong>${nome(k)}</strong>${i < l.i ? sv(SPUNTA, 24, 4) : ''}</li>`).join('')}</ol>${fine ? `<h2 class="go" style="font-size:50px;margin:14px 0 4px">Linea perfetta</h2><p style="margin-bottom:12px">+${pt} punti, ${l.giu ? `dopo ${l.giu} ${l.giu === 1 ? 'caduta' : 'cadute'}` : 'al primo colpo'}.</p><button class="b c" data-a="linpros" style="width:100%">Prossima, più difficile</button>` : `<div class="riga" style="margin-top:14px"><button class="b o" data-a="lincado">Caduto</button><button class="b c" data-a="linok">Chiuso</button></div><div class="riga tra"><button class="lk" data-a="lincambia">Cambia trick</button><span style="font-size:15px">vale ${pt} punti</span></div>`}` };
+};
+V.diario = () => ({ nav: 'home', h: `${ind('profilo', 'Profilo')}<h1 class="go" style="margin:6px 0 10px">Diario video</h1><p style="margin-bottom:14px">Com’eri all’inizio e come sei adesso. I video restano solo su questo telefono: nella copia dei progressi non ci sono.</p><div id="video"></div>` });
+V.tavola = () => {
+  const n = Object.keys(S.stk).length, W = Math.min(184, Math.floor((Math.min(480, document.documentElement.clientWidth) - 32) * .47)), s = S.tav[scelto], k = mostra, mio = !!S.stk[k];
+  return { h: `<div class="riga tra"><h1 class="go">La tavola</h1><strong class="st">${n}/24</strong></div><div style="display:grid;grid-template-columns:${W}px 1fr;gap:16px;margin-top:14px;align-items:start"><div style="filter:drop-shadow(6px 10px 10px rgba(0,0,0,.35))">${tavola(W, true)}</div><div style="display:grid;gap:10px">${s ? `<strong class="st">${STICKER[s.k][0]}</strong><button class="b" data-a="stk" data-k="gira">Gira</button><button class="b" data-a="stk" data-k="piu">Più grande</button><button class="b" data-a="stk" data-k="meno">Più piccolo</button><button class="b" data-a="stk" data-k="sopra">Porta sopra</button><button class="b c" data-a="stk" data-k="via">Stacca</button><button class="lk" data-a="stk" data-k="ok">Fatto</button>` : `<div style="display:flex;justify-content:center">${sk(k, 150, mio ? '' : 'no')}</div><strong class="st">${STICKER[k][0]}</strong><p style="font-size:15px">${STICKER[k][1]}${mio ? `. Preso il ${data(S.stk[k])}` : ''}.</p>${mio ? `<button class="b" data-a="attacca" data-k="${k}">Attacca</button>` : ''}<p style="font-size:14px;color:var(--gy)">${S.tav.length ? 'Trascina gli sticker sulla tavola. Toccane uno per girarlo o staccarlo.' : 'Attacca il primo sticker.'}</p>`}</div></div>
+<div class="officina"><a class="b" href="#garage">Garage</a><a class="b" href="#nuova">Tavola nuova</a><a class="b o" href="#muro">Il muro${S.muro.length ? ` (${S.muro.length})` : ''}</a><button class="b o" data-a="primadopo">Prima e dopo</button></div><h2 class="st" style="margin:24px 0 8px">Sticker</h2><div class="album">${Object.keys(STICKER).map((q) => `<button data-a="mostra" data-k="${q}" aria-pressed="${q === k}" aria-label="${STICKER[q][0]}${S.stk[q] ? '' : ', da prendere'}">${sk(q, 76, S.stk[q] ? '' : 'no')}</button>`).join('')}</div>` };
+};
+let vuoiCancellare = false;
+V.profilo = () => {
+  const x = conti(), mm = Array.from({ length: 8 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 7 + i); return [d.getFullYear() * 12 + d.getMonth(), 'GFMAMGLASOND'[d.getMonth()], 0]; });
+  for (const k in S.fatti) { const d = new Date(S.fatti[k]), m = mm.find((q) => q[0] === d.getFullYear() * 12 + d.getMonth()); if (m) m[2]++; }
+  const mx = Math.max(1, ...mm.map((m) => m[2])), sx = Math.max(1, ...Object.values(x.st)), ul = Object.entries(S.stk).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const fuori = !window.claude?.use && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches;
+  return { nav: 'home', h: `${ind('home', 'Home')}<div class="riga tra" style="align-items:flex-end"><h1 class="go" style="font-size:64px;overflow-wrap:anywhere">${esc(S.nome || 'Skater')}</h1><strong>Livello ${x.lv}</strong></div><p style="font-size:15px;margin:10px 0 18px">Si aggiorna da solo ogni volta che premi Chiuso.</p><div class="num"><div><div class="go">${x.tot}</div>trick chiusi</div><div><div class="go">${x.combo}</div>combo</div><div><div class="go">${x.giorni}</div>giorni in skate</div></div>
+<div class="quote">${'FRBM'.split('').map((w) => `<div class="${w}" style="--n:${x.w[w]}"><div class="st" style="font-size:28px">${x.w[w]}</div>${MONDI[w]}</div>`).join('')}</div>
+<h2 class="st" style="margin:22px 0 8px">Stance</h2>${Object.keys(STANCE).map((s) => `<div class="riga" style="height:30px"><span style="width:70px">${STANCE[s][0]}</span><span style="flex:1">${barra(x.st[s] / sx * 100)}</span><strong style="width:32px;text-align:right">${x.st[s]}</strong></div>`).join('')}
+<h2 class="st" style="margin:22px 0 8px">Trick al mese</h2><div class="mesi">${mm.map(([, l, n], i) => `<div>${n || ''}<i style="height:${n / mx * 88 + 2}px;${i === 7 ? 'background:var(--F)' : ''}"></i>${l}</div>`).join('')}</div>
+${x.best ? `<a class="card riga" href="#t-${x.best}" style="margin-top:20px;text-decoration:none">${tri(x.best, 54)}<span><span style="font-size:14px">Combo migliore</span><br><strong class="st" style="font-size:22px">${nome(x.best)}</strong><br><span style="font-size:14px">${punti(x.best)} punti</span></span></a>` : ''}
+${ul.length ? `<div class="riga tra" style="margin-top:16px"><h2 class="st">Ultimi sticker</h2><a class="lk" href="#tavola">Tutti</a></div><div class="album">${ul.map(([k]) => `<span style="display:flex;justify-content:center">${sk(k, 80)}</span>`).join('')}</div>` : ''}
+<a class="card riga tra" href="#diario" style="margin-top:20px;text-decoration:none"><span><strong class="st">Diario video</strong><br><span style="font-size:15px">Rivedi i tuoi trick dal primo giorno</span></span>${sv(DX)}</a><section class="card" style="margin-top:12px"><h2 class="st">Impostazioni</h2><label for="nome2" style="font-weight:700;display:block;margin:12px 0 4px">Nome</label><input id="nome2" class="campo" maxlength="20" value="${esc(S.nome)}" autocomplete="nickname"><div class="riga" style="margin:12px 0"><button class="b ${S.goofy ? 'c' : ''}" style="border-color:var(--k)" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Regular</button><button class="b ${S.goofy ? '' : 'c'}" style="border-color:var(--k)" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Goofy</button></div>
+${fuori ? '<p style="font-size:15px;margin-bottom:12px"><strong>Mettila tra le app:</strong> in Safari tocca Condividi, poi «Aggiungi alla schermata Home».</p>' : ''}<p style="font-size:15px"><strong>Cambi telefono?</strong> Copia i progressi, mandateli e incollali qui sotto.</p><button class="b" data-a="copia" style="width:100%;margin:8px 0">Copia i progressi</button><label for="inc" style="font-size:15px">Incolla qui quelli salvati</label><textarea id="inc" class="campo" rows="2" style="padding:10px 14px;margin:4px 0 8px"></textarea><button class="b c" style="width:100%;border-color:var(--k)" data-a="incolla">Ripristina</button>
+${vuoiCancellare ? '<p style="margin-top:14px"><strong>Cancello trick, sticker e tavola? Non si torna indietro.</strong></p><div class="riga" style="margin-top:8px"><button class="b c" style="border-color:var(--k)" data-a="cancno">No, tieni</button><button class="b B" style="border-color:var(--B)" data-a="cancsi">Cancella</button></div>' : '<button class="lk" data-a="canc">Cancella tutto</button>'}</section>` };
+};
+
+const verso = (e) => { if (!e) return; const s = e.closest('.grad') || e; scrollTo(0, Math.max(0, s.offsetTop + (s === e ? 0 : $('.bosco').offsetTop) + (s === e ? 0 : e.offsetTop) - innerHeight * .36)); };
+/* ---------- giro delle pagine ---------- */
+let ora = '';
+function dove() { let h = decodeURIComponent(location.hash.slice(1)); if (!S.nome) return ['inizio']; if (h.startsWith('t-') && valida(h.slice(2))) return ['trick', h.slice(2)]; if (h.startsWith('f-')) return ['famiglia', h.slice(2)]; if (h.startsWith('s-')) return amici().some((m) => m.id === h.slice(2)) ? ['skater', h.slice(2)] : ['crew']; if (h.startsWith('m-')) return S.muro.some((m) => m.id === +h.slice(2)) ? ['appesa', h.slice(2)] : ['muro']; return [Object.hasOwn(V, h) && !['trick', 'famiglia', 'inizio', 'appesa', 'skater'].includes(h) ? h : 'home']; }
+function vai() {
+  const [v, a] = dove(), id = v + (a || ''), nuova = id !== ora, y = scrollY; if (nuova && v !== 'tavola') scelto = -1;
+  const lat = $('.salti')?.scrollLeft, p = (ora = id, tele = [], V[v](a)); app.className = p.c || ''; app.innerHTML = p.h; pitture(); if ((p.c || '') === 'grip') { const g = GRIP[S.grip][2]; app.style.background = g ? `linear-gradient(rgba(12,11,13,.5),rgba(12,11,13,.5)),url(img/grip.webp) 0 0/256px,${g}` : ''; app.style.backgroundBlendMode = g ? 'normal,screen,normal' : ''; } else { app.style.background = app.style.backgroundBlendMode = ''; } video();
+  const sl = $('.salti'); if (sl) { if (!nuova) sl.scrollLeft = lat; const q = $('.qui', sl); if (q && (q.offsetLeft < sl.scrollLeft || q.offsetLeft + q.offsetWidth > sl.scrollLeft + sl.clientWidth)) sl.scrollLeft = q.offsetLeft - 60; }
+  nav.hidden = !!p.senza; const on = p.nav || v; nav.innerHTML = NAV.map(([h, t, i]) => `<a href="#${h}" ${h === on ? 'aria-current="page"' : ''}>${sv(i, 23, 2.3)}${t}</a>`).join('');
+  if (!nuova) scrollTo(0, y); else if (v === 'albero') verso($(`.nodo[data-k="${sel}"]`)); else scrollTo(0, 0);
+}
+/* ---------- video sul telefono ---------- */
+let dbv; const urls = [];
+const apri = () => dbv ||= new Promise((ok, no) => { const q = indexedDB.open('cemento-video', 2); q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains('v')) d.createObjectStore('v', { keyPath: 'id', autoIncrement: true }).createIndex('k', 'k'); if (!d.objectStoreNames.contains('f')) d.createObjectStore('f', { keyPath: 'id' }); }; q.onsuccess = () => { q.result.onversionchange = () => { q.result.close(); dbv = null; }; ok(q.result); }; q.onerror = () => { dbv = null; no(q.error); }; });
+const conV = async (modo, f, dove_ = 'v') => { const d = await apri(); return new Promise((ok, no) => { const t = d.transaction(dove_, modo), q = f(t.objectStore(dove_)); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error || q.error); }); };
+// foto sulla tavola: ritagliata e rimpicciolita prima di salvarla
+async function nuovaFoto(f) {
+  const u = URL.createObjectURL(f); try {
+    const i = await new Promise((ok, no) => { const q = new Image(); q.onload = () => ok(q); q.onerror = no; q.src = u; }), W = 514, H = Math.round(W * RAP), [c, x] = tela0(W, H), gira_ = i.naturalWidth > i.naturalHeight, a = gira_ ? i.naturalHeight : i.naturalWidth, b = gira_ ? i.naturalWidth : i.naturalHeight, k = Math.max(W / a, H / b);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.translate(W / 2, H / 2); if (gira_) x.rotate(Math.PI / 2); x.drawImage(i, -i.naturalWidth * k / 2, -i.naturalHeight * k / 2, i.naturalWidth * k, i.naturalHeight * k);
+    const bl = await new Promise((ok, no) => c.toBlob((q) => q ? ok(q) : no(), 'image/jpeg', .88)), id = Date.now(); await conV('readwrite', (s) => s.put({ id, b: bl }), 'f'); return id;
+  } finally { URL.revokeObjectURL(u); }
+}
+async function pulisciFoto() { try { const usate = new Set([S.foto, bozza?.foto, ...S.muro.map((m) => m.foto)]); for (const k of await conV('readonly', (s) => s.getAllKeys(), 'f')) if (!usate.has(k)) await conV('readwrite', (s) => s.delete(k), 'f'); } catch { /* resta lì */ } }
+document.addEventListener('change', async (e) => { if (e.target.id !== 'fototav') return; const f = e.target.files[0], t = suBanco(); e.target.value = ''; if (!f) return; avviso('Preparo la foto'); try { t.foto = await nuovaFoto(f); if (t === S) salva(); vai(); avviso('Foto sulla tavola'); } catch { avviso('Non riesco a usare questa foto'); } });
+document.addEventListener('input', (e) => { if (e.target.id !== 'scritta') return; const t = suBanco(); t.scritta = e.target.value.slice(0, 14); $('#colS').hidden = !t.scritta; if (t === S) salva(); pitture(); });
+let giroV = 0;
+async function video() {
+  const b = $('#video'); urls.splice(0).forEach((u) => URL.revokeObjectURL(u)); if (!b) return; const mio = ++giroV, k = b.dataset.k; let l;
+  try { l = await conV('readonly', (s) => k ? s.index('k').getAll(k) : s.getAll()); } catch { b.innerHTML = '<p style="font-size:15px">Qui il telefono non permette di salvare video.</p>'; return; }
+  if (mio !== giroV || !b.isConnected) return; l = l.filter((v) => valida(v.k)).sort((x, y) => k ? x.t - y.t : y.t - x.t);
+  b.innerHTML = l.length ? l.map((v) => { const u = URL.createObjectURL(v.b); urls.push(u); return `<figure class="vid">${k ? '' : `<a href="#t-${v.k}" class="st" style="display:block;padding:8px 0;text-decoration:none">${nome(v.k)}</a>`}<video src="${u}#t=0.1" controls playsinline preload="metadata"></video><figcaption class="riga tra"><strong>${new Date(v.t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong><button class="lk" data-a="vidvia" data-k="${v.id}">Elimina</button></figcaption></figure>`; }).join('') : `<p style="font-size:15px;margin-top:4px">${k ? 'Ancora nessuno. Il primo sarà bello da rivedere tra un anno.' : 'Ancora nessun video. Apri un trick e aggiungi il primo.'}</p>`;
+}
+document.addEventListener('change', async (e) => { if (e.target.id !== 'carica') return; const f = e.target.files[0], k = e.target.dataset.k; e.target.value = ''; if (!f) return; if (f.type && !f.type.startsWith('video/')) return avviso('Questo non è un video'); if (f.size > 300e6) return avviso('Troppo pesante: taglialo sotto i 300 MB'); avviso('Salvo il video');
+  try { navigator.storage?.persist?.().catch(() => {}); await conV('readwrite', (s) => s.add({ k, t: f.lastModified || Date.now(), b: f })); avviso('Video salvato'); } catch { avviso('Non ci sta: libera spazio sul telefono'); } video(); });
+/* ---------- cartolina ---------- */
+let foto = null;
+async function disegna(c) { // {icone, titolo, sopra, righe}
+  const t = c.due || attuale(), [gr, tt] = await Promise.all(['grip.webp', 'th.webp'].map(carica)); await Promise.all(immagini(t).map(carica));
+  await Promise.all(['800 100px "Grenze Gotisch"', '900 60px Archivo'].map((f) => document.fonts.load(f).catch(() => {})));
+  const W = 1080, H = 1920, cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = cv.getContext('2d'), GO = '"Grenze Gotisch",Georgia,serif', AR = 'Archivo,Arial,sans-serif';
+  const sfuma = (def, w, h) => { const m = def.match(/#[0-9a-f]{6}/g) || ['#161517'], g = x.createLinearGradient(0, 0, def.includes('115deg') || def.includes('100deg') ? w : 0, h); m.forEach((q, i) => { if (/repeating|50%,/.test(def)) { g.addColorStop(i / m.length, q); g.addColorStop((i + 1) / m.length, q); } else g.addColorStop(m.length > 1 ? i / (m.length - 1) : 0, q); }); return g; };
+  x.fillStyle = '#161517'; x.fillRect(0, 0, W, H); if (GRIP[S.grip][2]) { x.fillStyle = sfuma(GRIP[S.grip][2], W, H); x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(12,11,13,.5)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'screen'; }
+  x.fillStyle = x.createPattern(gr, 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  // quattro strisce di vernice, come i rami dell'albero
+  x.lineWidth = 26; ['F', 'R', 'B', 'M'].forEach((w, i) => { x.strokeStyle = PV[w]; x.beginPath(); x.moveTo(-40, 1290 + i * 44); x.bezierCurveTo(300, 1290 + i * 44, 420, 1690 + i * 44, 1140, 1560 + i * 44); x.stroke(); });
+  const appendi = (q, bw, cx, cy, a) => { const d = dipinta(q, bw, 'tutto'); x.save(); x.translate(cx, cy); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 50; x.shadowOffsetX = -20; x.shadowOffsetY = 26; x.drawImage(d, -d.width / 2, -d.height / 2); x.restore(); };
+  if (c.due) { // prima e dopo
+    appendi({ ...t, u: {}, tav: [] }, 330, 285, 1010, -.05); appendi(t, 330, 795, 1010, .05); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `800 128px ${GO}`; x.fillText('Prima e dopo', 68, 220); x.font = `700 44px ${AR}`; x.fillText(c.sopra, 72, 292); x.textAlign = 'right'; x.font = `800 96px ${GO}`; x.fillText(c.righe[0], 1008, 1800); x.font = `600 38px ${AR}`; x.fillText(c.righe[1], 1008, 1852); x.textAlign = 'left';
+    x.font = `800 96px ${GO}`; x.fillText('Cemento', 68, 1852); x.font = `600 38px ${AR}`; x.fillText(S.nome.slice(0, 20), 74, 1756); return new Promise((ok, no) => cv.toBlob((b) => b ? ok(b) : no(), 'image/jpeg', .92));
+  }
+  appendi(t, 378, 842, 1090, .17);
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `700 44px ${AR}`; x.fillText(c.sopra, 72, 190);
+  let z = 128; const spezza = () => { x.font = `800 ${z}px ${GO}`; const r = ['']; for (const p of c.titolo.split(' ')) { const n = (r.at(-1) + ' ' + p).trim(); if (x.measureText(n).width > 640 && r.at(-1)) r.push(p); else r[r.length - 1] = n; } return r; }; let rr = spezza(); while ((rr.length > 4 || rr.some((q) => x.measureText(q).width > 660)) && z > 60) { z -= 6; rr = spezza(); }
+  rr.forEach((q, i) => x.fillText(q, 68, 190 + z + i * z * .92)); let yy = 190 + z + rr.length * z * .92;
+  const n = c.icone.length, iz = n > 1 ? 218 : 430; c.icone.forEach((k, i) => { const q = ICONE.indexOf(k); x.drawImage(tt, q % 8 * 264, (q >> 3) * 264, 264, 264, 56 + i * iz * .92, yy - 20, iz, iz); }); yy += iz + 60;
+  c.righe.forEach(([a, b]) => { x.font = `800 92px ${GO}`; x.fillText(a, 72, yy + 50); const w = x.measureText(a).width; x.font = `600 40px ${AR}`; x.fillText(b, 72 + w + 20, yy + 46); yy += 104; });
+  x.font = `800 96px ${GO}`; x.fillText('Cemento', 68, 1836); x.font = `600 38px ${AR}`; x.fillText(S.nome.slice(0, 20), 74, 1740);
+  return new Promise((ok, no) => cv.toBlob((b) => b ? ok(b) : no(), 'image/jpeg', .92));
+}
+async function cartolina(c) {
+  avviso('Preparo la cartolina'); let b; try { b = await disegna(c); } catch { return avviso('Non riesco a crearla, riprova'); }
+  if (foto) URL.revokeObjectURL(foto.u); foto = { u: URL.createObjectURL(b), f: new File([b], 'cemento.jpg', { type: 'image/jpeg' }) }; let può = false; try { può = !!navigator.canShare?.({ files: [foto.f] }); } catch { /* no */ }
+  const p = $('#premio'); p.classList.add('cart'); $('#avviso').hidden = true; p.innerHTML = `<img src="${foto.u}" alt="Cartolina: ${esc(c.titolo)}"><p style="text-align:center">${può ? 'Pronta per le storie.' : 'Tieni premuta l’immagine per salvarla.'}</p><div class="riga">${può ? '<button class="b c" data-a="manda">Condividi</button>' : ''}<button class="b" data-a="dopo">Chiudi</button></div>`; p.hidden = false; $('.b', p).focus();
+}
+const A = {
+  pez: (k, d) => { const t = suBanco(), l = PEZZI[d.d]; if (d.d === 'graf' ? !haGraf(+k) : l !== COLORI && l[k][1] > conti().lv) return; t[d.d] = +k; if (t === S) salva(); vai(); },
+  fotovia: () => { const t = suBanco(); t.foto = 0; if (t === S) salva(); vai(); pulisciFoto(); },
+  montala: () => {
+    const ora_ = Date.now(), usata = S.tav.length || suQuesta(S).length || S.usi.tot; if (usata) S.muro.push({ id: ora_, nata: S.nata, fine: ora_, ...pezzi(S), tav: S.tav, u: usura() });
+    okPezzi(S, bozza); S.tav = []; S.usi = {}; S.nata = ora_; S.lvn = conti().lv; bozza = null; scelto = -1; salva(); pulisciFoto(); location.hash = 'tavola'; avviso(usata ? 'Montata! La vecchia è sul muro' : 'Montata!');
+  },
+  primadopo: (k) => { const m = k ? S.muro.find((q) => q.id === +k) : null, t = m || attuale(), n = suQuesta(m || S).length; cartolina({ due: t, titolo: 'Prima e dopo', sopra: `Dal ${breve(inizioT(m || S))}${m ? ` al ${breve(m.fine)}` : ' a oggi'}`, righe: [String(n), n === 1 ? 'trick chiuso' : 'trick chiusi'] }); },
+  sesvia: () => { S.ses = { t: Date.now(), ks: treOggi(), l: {}, n: [] }; salva(); vai(); scrollTo(0, 0); },
+  sescambia: (k) => { const s = S.ses, i = +k; for (let q = 0; q < 30; q++) { const n = i === 2 ? caso(prossimi(8)) : treOggi()[i]; if (!s.ks.includes(n)) { s.ks[i] = n; break; } } salva(); vai(); },
+  sesfine: () => { if (!archivia()) avviso('Sessione chiusa senza prove'); controlla(); salva(); vai(); scrollTo(0, 0); },
+  cartses: () => { const d = S.diario.at(-1); cartolina({ icone: (d.n.length ? d.n : ['r-ollie']).slice(0, 3).map((k) => icone(k)[icone(k).length > 1 ? 1 : 0]), titolo: d.n.length === 1 ? nome(d.n[0]) : d.n.length ? d.n.length + ' trick nuovi' : 'Sessione finita', sopra: 'Sessione del ' + data(d.t), righe: [[d.ok, d.ok === 1 ? 'chiuso' : 'chiusi'], [d.giu, d.giu === 1 ? 'caduta' : 'cadute'], [conti().lv, 'livello']].map((q) => q.map(String)) }); },
+  cartolina: (k) => { const x = conti(), c = S.prove[k]?.[1] || 0; cartolina({ icone: icone(k), titolo: nome(k), sopra: 'Chiuso il ' + data(S.fatti[k]), righe: [[String(x.lv), 'livello'], [String(x.tot), 'trick chiusi'], ...(c ? [[String(c), c === 1 ? 'caduta per arrivarci' : 'cadute per arrivarci']] : [])] }); },
+  manda: async () => { try { await navigator.share({ files: [foto.f] }); } catch (e) { if (e.name !== 'AbortError') avviso('Tieni premuta l’immagine per salvarla'); } },
+  vidvia: async (k, d, b) => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Sicuro? Tocca ancora'; return; } try { await conV('readwrite', (s) => s.delete(+k)); } catch { avviso('Non riesco a eliminarlo'); } video(); },
+  dadomodo: (k) => { S.dado = k; uscito = null; salva(); vai(); },
+  tira: () => { if (gira) return; const fine = tira(), calmo = matchMedia('(prefers-reduced-motion:reduce)').matches; if (calmo) { uscito = fine; vai(); return; } gira = true; let n = 0; const t = setInterval(() => { uscito = ++n > 7 ? fine : tira(); if (n > 7) { clearInterval(t); gira = false; navigator.vibrate?.(40); } if (ora === 'dado') vai(); }, 90); },
+  dcado: () => A.cado(uscito), dchiudo: () => { A.provo(uscito); if ($('#premio').hidden) avviso('Chiuso! Tira ancora'); },
+  scossa: async () => { try { if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') return avviso('Permesso negato: tocca il dado'); } catch { return avviso('Qui non funziona: tocca il dado'); } scossa = true; let ult = 0; addEventListener('devicemotion', (e) => { const a = e.accelerationIncludingGravity; if (!a || ora !== 'dado' || Date.now() - ult < 1500) return; if (Math.hypot(a.x, a.y, a.z) > 24) { ult = Date.now(); A.tira(); } }); vai(); },
+  linok: () => { S.lin ||= nuovaLinea(1); const l = S.lin; segna(l.ks[l.i], 0); if (S.prove[l.ks[l.i]][0] >= 5 && !fatto(l.ks[l.i])) chiudi(l.ks[l.i], true); l.i++; if (l.i >= l.ks.length) { S.extra += l.g * 20; S.linee++; } controlla(); salva(); vai(); },
+  lincado: () => { S.lin ||= nuovaLinea(1); const l = S.lin; segna(l.ks[l.i], 1); l.i = 0; l.giu++; controlla(); salva(); vai(); },
+  lincambia: () => { S.lin = nuovaLinea(S.lin?.g || 1); salva(); vai(); }, linpros: () => { S.lin = nuovaLinea(S.lin.g + 1); salva(); vai(); scrollTo(0, 0); },
+  piede: (k) => { S.goofy = k === '1'; const n = $('#nome')?.value; if (S.nome) salva(); vai(); if (n) $('#nome').value = n; },
+  filtro: (k) => { filtro = k; vai(); }, nodo: (k) => { sel = +k; vai(); },
+  salta: (k) => { const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
+  spunta: (k) => { if (fatto(k)) riapri(k); else { oggiSkato(k); chiudi(k); } vai(); },
+  riapri: (k) => { riapri(k); vai(); }, indietro: () => { if (passi > 0) history.back(); else location.hash = 'albero'; },
+  cado: (k) => { segna(k, 1); controlla(); salva(); vai(); },
+  provo: (k) => { const v = segna(k, 0); if (v[0] >= 5 && !fatto(k)) chiudi(k); else { controlla(); salva(); } vai(); },
+  per: (k) => { per = k; vai(); }, finti: (k) => { crew().prova = k === '1'; if (k === '1') crew().pari = Math.max(12, Math.round(conti().pt * .97)); am = {}; crew().ob.s.g = crew().ob.m.g = null; salva(); vai(); scrollTo(0, 0); },
+  nuovoduello: (k) => { bd = k ? { chi: k } : null; location.hash = 'duello'; }, dchi: (k) => { bd = { chi: k }; vai(); }, dmodo: (k) => { bd.modo = k; vai(); }, dmio: (k) => { bd.mio = k; vai(); },
+  dsuo: () => { const l = mazzo(amici().find((m) => m.id === bd.chi)).suoi; bd.suo = l[(l.indexOf(bd.suo) + 1) % l.length]; vai(); },
+  lancia: () => { crew().duelli.push({ t: Date.now(), chi: bd.chi, mio: bd.mio, suo: bd.suo }); if (!S.prova.includes(bd.mio)) S.prova.push(bd.mio); bd = null; salva(); location.hash = 'crew'; avviso('Sfida lanciata'); },
+  accetta: () => { const p = proposta(); if (!p) return; crew().duelli.push({ t: Date.now(), chi: p.m.id, mio: p.mio, suo: p.suo }); if (!S.prova.includes(p.mio)) S.prova.push(p.mio); salva(); vai(); avviso('Sfida accettata'); },
+  rispetto: (k) => { if (!rispetto.delete(k)) rispetto.add(k); vai(); },
+  cambiaob: (k) => { const o = obiettivo(per, k); bo = { chi: k, t: o.t, q: o.q, k: o.k }; location.hash = 'obiettivo'; },
+  obt: (k) => { bo.t = k; vai(); }, obk: (k) => { bo.k = k; vai(); }, obq: (k) => { bo.q = +k; vai(); },
+  fissa: () => { const g = bo.chi === 'g', ms = g ? tutti() : [io()], q = periodo(per), t = bo.t; if (!g && crew().presi.includes(q.id)) { avviso('Questo l’hai già centrato'); location.hash = 'crew'; return; } crew().ob[per][bo.chi] = t === 'k' ? { id: q.id, t, q: 1, n: 1, k: bo.k } : { id: q.id, t, q: bo.q, n: taglie(ms, t, per, ms.reduce((a, m) => a + misura(m, t, q.da, q.a), 0))[bo.q] }; bo = null; salva(); location.hash = 'crew'; avviso('Obiettivo fissato'); },
+  quanto: (k) => { quanto = k; vai(); }, dovec: (k) => { doveC = k; vai(); }, altrac: () => { giroC++; vai(); },
+  passo: (k) => { passo = k; vai(); }, tuttic: () => { tuttiC = !tuttiC; vai(); },
+  cset: (k, d) => { if (d.d === 'w') { C.g = k === 'M' ? 'manual' : MAN[C.g] ? k + '5050' : k + C.g.slice(1); } else C[d.d] = k; vai(); },
+  provala: (k) => { if (!fatto(k) && !S.prova.includes(k)) { S.prova.push(k); salva(); } location.hash = 't-' + k; },
+  cambia: () => { S.sett.ks = treSfide(); salva(); vai(); },
+  lettera: (k) => { const g = S.sk; if (vince(g) >= 0 || g.g[k].l > 4) return; g.g[k].l++; g.st.push(+k); const w = vince(g); if (w >= 0) { S.giocate++; if (!w) S.vinte++; controlla(); } salva(); vai(); },
+  annulla: () => { const g = S.sk, w = vince(g), i = g.st.pop(); if (i === undefined) return; if (w >= 0) { S.giocate--; if (!w) S.vinte--; } g.g[i].l--; salva(); vai(); },
+  rivincita: () => { S.sk.g.forEach((p) => { p.l = 0; }); S.sk.st = []; salva(); vai(); },
+  skfine: () => { S.sk = null; salva(); vai(); },
+  mostra: (k) => { mostra = k; scelto = -1; vai(); scrollTo({ top: 0, behavior: 'smooth' }); },
+  attacca: (k) => { attacca(k); mostra = k; $('#premio').hidden = true; if (location.hash === '#tavola') vai(); else location.hash = 'tavola'; premio(); },
+  dopo: () => { $('#premio').hidden = true; premio(); },
+  stk: (k) => { const s = S.tav[scelto]; if (!s) return; if (k === 'gira') s.g = (s.g + 15) % 360; if (k === 'piu') s.z = Math.min(.9, s.z + .06); if (k === 'meno') s.z = Math.max(.18, s.z - .06); if (k === 'sopra') { S.tav.splice(scelto, 1); S.tav.push(s); scelto = S.tav.length - 1; } if (k === 'via') { S.tav.splice(scelto, 1); scelto = -1; } if (k === 'ok') scelto = -1; salva(); vai(); },
+  copia: async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); avviso('Copiato: mandalo a te stesso'); } catch { const i = $('#inc'); i.value = t; i.select(); avviso('Copia il testo selezionato'); } },
+  incolla: () => { let x; try { x = JSON.parse($('#inc').value); } catch { x = null; } if (!x || !x.fatti || !x.nome) return avviso('Questo testo non contiene progressi'); S = pulisci(x); salva(); sel = null; vai(); avviso('Progressi ripristinati'); },
+  canc: () => { vuoiCancellare = true; vai(); }, cancno: () => { vuoiCancellare = false; vai(); },
+  cancsi: () => { vuoiCancellare = false; const g = S.goofy; S = NUOVO(); S.goofy = g; sel = null; salva(); location.hash = 'home'; vai(); },
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) { e.preventDefault(); A[b.dataset.a](b.dataset.k, b.dataset, b); } });
+document.addEventListener('submit', (e) => { e.preventDefault();
+  if (e.target.id === 'via') { const n = $('#nome').value.trim(); if (!n) { avviso('Scrivi il tuo nome'); return $('#nome').focus(); } S.nome = n; salva(); location.hash = 'albero'; vai(); }
+  if (e.target.id === 'skate') { const a = $('#amici').value.split(',').map((n) => n.trim().slice(0, 14)).filter(Boolean).slice(0, 7); if (!a.length) { avviso('Serve almeno un amico'); return $('#amici').focus(); } S.sk = { g: [S.nome, ...a].map((n) => ({ n, l: 0 })), st: [] }; salva(); vai(); } });
+document.addEventListener('input', (e) => { if (e.target.id === 'cerca') { cerca = e.target.value; $('#lista').innerHTML = lista(); } });
+document.addEventListener('change', (e) => { if (e.target.id === 'nome2') { const n = e.target.value.trim(); if (n) { S.nome = n; salva(); $('.go', app).textContent = n; } } });
+// trascinare gli sticker
+let tr = null;
+app.addEventListener('pointerdown', (e) => { const t = e.target.closest('#tav'); if (!t) return; const b = e.target.closest('[data-i]'), i = b ? +b.dataset.i : -1; if (i < 0) { if (scelto >= 0) { scelto = -1; vai(); } return; } e.preventDefault(); const r = t.getBoundingClientRect(), s = S.tav[i]; tr = { i, r, b, dx: s.x * r.width - (e.clientX - r.left), dy: s.y * r.width - (e.clientY - r.top) }; try { t.setPointerCapture(e.pointerId); } catch { /* ok */ } });
+app.addEventListener('pointermove', (e) => { if (!tr) return; const s = S.tav[tr.i], w = tr.r.width, z = s.z * w; s.x = Math.min(1, Math.max(0, (e.clientX - tr.r.left + tr.dx) / w)); s.y = Math.min(RAP - .05, Math.max(.05, (e.clientY - tr.r.top + tr.dy) / w)); tr.b.style.left = s.x * w - z / 2 + 'px'; tr.b.style.top = s.y * w - z / 2 + 'px'; });
+const molla = () => { if (!tr) return; scelto = tr.i; tr = null; salva(); vai(); };
+app.addEventListener('pointerup', molla); app.addEventListener('pointercancel', molla);
+app.addEventListener('keydown', (e) => { const b = e.target.closest('#tav [data-i]'); if (!b) return; const i = +b.dataset.i, d = { ArrowLeft: [-.04, 0], ArrowRight: [.04, 0], ArrowUp: [0, -.04], ArrowDown: [0, .04], Enter: [0, 0], ' ': [0, 0] }[e.key]; if (!d) return; e.preventDefault(); S.tav[i].x += d[0]; S.tav[i].y += d[1]; scelto = i; salva(); vai(); $(`#tav [data-i="${i}"]`)?.focus(); });
+let passi = -1; addEventListener('hashchange', () => { passi++; vuoiCancellare = false; vai(); });
+let larg = innerWidth; addEventListener('resize', () => { if (innerWidth !== larg) { larg = innerWidth; vai(); } });
+
+S = pulisci(leggi()); if (S.ses && Date.now() - S.ses.t > 18 * 36e5) { archivia(); salva(); } passi = 0; vai(); collega();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && top === self) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
