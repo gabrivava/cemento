@@ -169,7 +169,7 @@ def scarpa(rad, nome, colore=OCRA, suola=PANNA, striscia=CARB):
     g = vuoto(nome, rad); I = lambda x, X, Y: float(np.interp(x, X, Y))
     # forma vista dall'alto (interno e esterno diversi, come un piede vero) e profilo
     Z = [-.148, -.144, -.134, -.115, -.085, -.05, -.01, .03, .065, .095, .118, .134, .144, .149]
-    ES = [.002, .0165, .0265, .0325, .0345, .0345, .0375, .0435, .0480, .0480, .0425, .0325, .0205, .003]; IN = [.002, .0165, .0265, .0315, .0325, .0310, .0315, .0365, .0420, .0425, .0370, .0275, .0165, .003]
+    ES = [.0135, .0205, .0270, .0325, .0345, .0345, .0375, .0435, .0480, .0480, .0425, .0325, .0205, .003]; IN = [.0135, .0205, .0270, .0315, .0325, .0310, .0315, .0365, .0420, .0425, .0370, .0275, .0165, .003]
     if nome.startswith('RE'): ES, IN = IN, ES # sinistro davanti, destro dietro
     TOP = [.052, .072, .083, .087, .087, .0865, .078, .0665, .057, .0505, .0465, .042, .036, .030]; b0 = .021; NZ, K = 84, 34
     zs = [-.148 + .297 * (.5 - .5 * math.cos(PI * i / (NZ - 1))) for i in range(NZ)]
@@ -178,7 +178,7 @@ def scarpa(rad, nome, colore=OCRA, suola=PANNA, striscia=CARB):
     def sez(z, k): # k = 0..K-1 da un fianco all'altro passando sopra
         t = PI * k / (K - 1); c, s_ = math.cos(t), math.sin(t); w = q('e', z) if c > 0 else q('i', z); h = q('t', z) - b0; e = 2.5 if z > .03 else 2.9 - .6 * max(0, (z + .02) / .05)
         x = math.copysign(abs(c) ** (2 / e), c) * w; y = b0 + h * abs(s_) ** (2 / 2.1); x *= 1 - .34 * (max(0, y - b0) / h) ** 2.2 * (1 if z < .02 else .75); gr = sum(-.0013 * math.exp(-((z - c_ - .006 * (x / .04) ** 2) / .0032) ** 2) + .0008 * math.exp(-((z - c_ - .006 - .006 * (x / .04) ** 2) / .003) ** 2) for c_ in (.040, .053)) * max(0, s_) ** .5; return (x, y + molla(z) + gr, z)
-    v, f = [sez(z, k) for z in zs for k in range(K)], [(a * K + k, a * K + k + 1, (a + 1) * K + k + 1, (a + 1) * K + k) for a in range(NZ - 1) for k in range(K - 1)]
+    v, f = [sez(z, k) for z in zs for k in range(K)], [(a * K + k, a * K + k + 1, (a + 1) * K + k + 1, (a + 1) * K + k) for a in range(NZ - 1) for k in range(K - 1)] + [tuple(range(K))[::-1], tuple((NZ - 1) * K + k for k in range(K))]
     scuro = tuple(c * .62 for c in colore); pelle = materiale(nome + 'p', colore, .96, bump=.22, scala=150, var=.38, sheen=.3, fibra=.55, ao=.5); ripor = materiale(nome + 'q', scuro, .96, bump=.25, scala=170, var=.38, sheen=.3, fibra=.6, ao=.5); nero = materiale(nome + 'd', striscia, .8, bump=.3, scala=420, var=.3, ao=.4); fod = materiale(nome + 'n', (.055, .05, .05), .97, bump=.5, scala=900, sheen=.4)
     gomma = materiale(nome + 's', suola, .6, bump=.10, scala=500, var=.22, ao=.6); filo = materiale(nome + 'filo', PANNA, .7, ao=.25); trama = materiale(nome + 'l', PANNA, .85, bump=.8, scala=1300, var=.12, sheen=.25)
     tom = oggetto('tomaia', v, f, pelle, g)
@@ -218,6 +218,9 @@ def scarpa(rad, nome, colore=OCRA, suola=PANNA, striscia=CARB):
         su = lambda t: .036 + .030 * t; pt_ = [(-.088, .030, .044), (-.055, .036, .052), (-.030, .044, .060), (-.024, .032, .049), (.004, .040, .0535), (.034, .0285, .0355)]
         toppa('striscia', [[fianco(s_, I(x_, range(6), [p[0] for p in pt_]), I(x_, range(6), [p[1] for p in pt_]) + (I(x_, range(6), [p[2] for p in pt_]) - I(x_, range(6), [p[1] for p in pt_])) * u) for u in np.linspace(0, 1, 5)] for x_ in np.linspace(0, 5, 34)], nero, .0011)
         toppa('lacciera', [[sopra(s_ * (.0135 + .0135 * u + .004 * r / 11), -.043 + .088 * r / 11) for u in np.linspace(0, 1, 5)] for r in range(12)], ripor, .0016); cuci([sopra(s_ * (.0255 + .004 * r / 29), -.041 + .084 * r / 29) for r in range(30)], alto=.0016); cuci([sopra(s_ * (.0150 + .004 * r / 29), -.041 + .084 * r / 29) for r in range(30)], alto=.0016)
+    # linguetta sul tallone: chiude il dietro
+    toppa('linguettaT', [[su_pelle((x_ * (1 - .25 * u), .0215 + .0585 * u, -.3), (0, 0, 1)) or su_pelle((0, .03, -.3), (0, 0, 1)) for x_ in np.linspace(-.0165, .0165, 9)] for u in np.linspace(0, 1, 12)], nero, .0024)
+    for q_ in (-.0135, .0135): cuci([su_pelle((q_ * (1 - .25 * u), .025 + .052 * u, -.3), (0, 0, 1)) for u in np.linspace(0, 1, 22)], alto=.0024)
     oggetto('cuciture', pv, pf_, filo, g)
     # suola: contorno del piede piu' un bordo, fianco dritto, spigolo smussato, sotto a scacchi di para
     M = 90; cont = []
@@ -372,7 +375,7 @@ def mano(rad, nome, tipo):
         cap((-.03, .016, -.02), (.03, .016, -.02), .0145, .0145); cap((-.026, .019, .01), (.026, .019, .01), .0165, .0165); cap((.038, .018, .008), (.062, .012, -.03), .0115, .009); polso, giu = Vector((0, .045, .022)), Vector((0, .16, .03))
     cap(polso - Vector((0, .012, .006)), polso + (giu - polso) * .3, .02, .02)
     dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); me.materials.clear(); me.materials.append(materiale(nome + 'g', (.022, .022, .025), .95, bump=1., scala=330, var=.3, sheen=.7)); h = bpy.data.objects.new(nome + 'g', me); bpy.context.scene.collection.objects.link(h); h.parent = g; me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-    fel = materiale(nome + 'f', (.20, .21, .23), .95, bump=.8, scala=240, var=.3, sheen=.3); buio = materiale(nome + 'n', (.02, .02, .02), 1.); d = giu - polso; pts = [polso + d * t for t in (.16, .2, .34, .38, .6, .85, 1.15, 1.17)]; tubo('manica', pts, 0, fel, g, chiuso=False, raggi=[.026, .029, .029, .034, .038, .040, .043, .039], seg=28); tubo('dentro', [pts[5], pts[5] + d * .02], .039, buio, g)
+    fel = materiale(nome + 'f', (.20, .21, .23), .95, bump=.8, scala=240, var=.3, sheen=.3); buio = materiale(nome + 'n', (.02, .02, .02), 1.); d = giu - polso; pts = [polso + d * t for t in (.16, .2, .34, .38, .6, .85, 1.15, 1.17)]; pass
     return g
 
 
@@ -540,27 +543,39 @@ def rail(rad):
 
 
 def cassa(rad):
-    scatola('box', 1.9, .398, .8, materiale('box', rough=.6, img='box.png', bump=.3, scala=120, uv=True), 0, 0, -.4, rad, .003); a = acciaio()
+    scatola('box', 1.9, .398, .8, materiale('box', rough=.62, img='box.png', bump=.35, scala=160, uv=True, alt='box.png', dist=.0022, ao=.7), 0, 0, -.4, rad, .003); a = acciaio()
     scatola('ang1', 1.9, .006, .05, a, 0, .3955, -.0235, rad, .001); scatola('ang2', 1.9, .05, .006, a, 0, .351, .0005, rad, .001); scatola('ang3', 1.9, .006, .05, a, 0, .3955, -.7765, rad, .001)
 
 
 def pad(rad):
-    scatola('pad', 1.84, .178, 1.7, materiale('pad', rough=.6, img='pad.png', bump=.3, scala=120, uv=True), 0, 0, 0, rad, .004); a = acciaio()
+    scatola('pad', 1.84, .178, 1.7, materiale('pad', rough=.62, img='pad.png', bump=.35, scala=160, uv=True, alt='pad.png', dist=.0022, ao=.7), 0, 0, 0, rad, .004); a = acciaio()
     for s in (-1, 1): scatola('a', .05, .006, 1.7, a, s * .896, .1755, 0, rad, .001); scatola('b', .006, .05, 1.7, a, s * .92, .131, 0, rad, .001)
     scatola('c', 1.84, .006, .05, a, 0, .1755, .826, rad, .001); scatola('d', 1.84, .05, .006, a, 0, .131, .85, rad, .001)
+
+
+def braccio(rad, nome): # avambraccio (dal polso al gomito) e parte alta, in felpa
+    fe = materiale('felpa', PANNA, .95, bump=.45, scala=520, var=.3, sheen=.4, ao=.6, aod=.05); co = materiale('costina', tuple(c * .8 for c in PANNA), .95, bump=.8, scala=700, var=.2, sheen=.3); a, b = vuoto('AV' + nome, rad), vuoto('OM' + nome, rad); L_ = .30
+    tela('av', [(.022, .034, .034, 0, 0), (.05, .041, .041, 0, 0), (.12, .046, .046, 0, 0), (.24, .052, .052, 0, 0), (L_ + .02, .053, .053, 0, 0), (L_ + .05, .040, .040, 0, 0)], fe, a, U=48, seme=21, righe=80, pieghe=[(.05, .005, .008, .4), (.075, .006, .009, 2.6), (.105, .005, .010, 1.), (.25, .005, .010, -1.8), (.28, .006, .010, -1.2)]); tela('polsino', [(-.008, .031, .031, 0, 0), (.03, .034, .034, 0, 0)], co, a, U=40, seme=22, righe=8); tubo('polsoG', [(0, -.03, 0), (0, .03, 0)], .024, materiale('guanto', (.022, .022, .025), .95, bump=1., scala=330, sheen=.7), a)
+    tela('om', [(-.05, .040, .040, 0, 0), (-.02, .053, .053, 0, 0), (.12, .058, .058, 0, 0), (L_, .070, .070, 0, 0), (L_ + .28, .095, .095, 0, 0)], fe, b, U=48, seme=23, righe=70, pieghe=[(.02, .006, .010, -1.6), (.05, .005, .012, -1.), (.2, .005, .02, 1.)])
+    a['box'] = [-.06, -.03, -.06, .06, L_ + .06, .06]; b['box'] = [-.08, -.06, -.08, .08, L_ + .10, .08]; return a, b
 
 
 def quarter(rad):
     R, H = 2.2, 1.6; A = math.acos(1 - H / R); n = 48; W = 5.2; v, f = [], []
     for i in range(n + 1): a = A * (1 - i / n); y, z = R * (1 - math.cos(a)), R * (math.sin(A) - math.sin(a)); v += [(-W, y, z), (W, y, z)]
     f = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]; zf = R * math.sin(A)
-    oggetto('curva', v, f, materiale('curva', rough=.38, img='curva.png', bump=.12, scala=60, uv=True, coat=.15), rad, uv=lambda p, q: (p[0] / (2 * W) + .5, 1 - math.asin(max(-1, min(1, (zf - p[2]) / R))) / A if True else 0))
-    leg = materiale('pedana', rough=.6, img='pedana.png', bump=.25, scala=80, uv=True); scatola('pedana', 2 * W, .04, 1.5, leg, 0, H - .04, -.75, rad, .002); tubo('coping', [(-W, 1.6, -.004), (W, 1.6, -.004)], .026, acciaio(), rad, seg=36)
+    oggetto('curva', v, f, materiale('curva', rough=.42, img='curva.png', bump=.15, scala=90, uv=True, coat=.12, alt='curva.png', dist=.0028, ao=.6), rad, uv=lambda p, q: (p[0] / (2 * W) + .5, 1 - math.asin(max(-1, min(1, (zf - p[2]) / R))) / A if True else 0))
+    leg = materiale('pedana', rough=.62, img='pedana.png', bump=.3, scala=120, uv=True, alt='pedana.png', dist=.002, ao=.6); scatola('pedana', 2 * W, .04, 1.5, leg, 0, H - .04, -.75, rad, .002); tubo('coping', [(-W, 1.6, -.004), (W, 1.6, -.004)], .026, acciaio(), rad, seg=36)
     fer = materiale('ringhiera', (.05, .05, .055), .4, .8);
     for y in (2.15, 2.65): tubo('r', [(-W, y, -1.46), (W, y, -1.46)], .02, fer, rad)
     for x in np.arange(-W, W + .1, 1.3): tubo('p', [(x, 1.6, -1.46), (x, 2.65, -1.46)], .02, fer, rad)
-    cem = materiale('cemento', rough=.62, img='cemento.png', bump=.35, scala=160, uv=True); oggetto('terra', [(-14, 0, -12), (14, 0, -12), (14, 0, 12), (-14, 0, 12)], [(0, 3, 2, 1)], cem, rad, uv=lambda p, q: (p[0] / 6, p[2] / 6), liscio=False)
+    cem = materiale('cemento', rough=.7, img='cemento.png', bump=.3, scala=260, uv=True, alt='cemento_h.png', dist=.012, pori=.32, aod=.05, ao=.75); oggetto('terra', [(-14, 0, -12), (14, 0, -12), (14, 0, 12), (-14, 0, 12)], [(0, 3, 2, 1)], cem, rad, uv=lambda p, q: (p[0] / 6, p[2] / 6), liscio=False)
     scatola('muro', 18, 3.4, .3, materiale('muro', rough=.88, img='muro.png', bump=.5, scala=70, uv=True, alt='muro_h.png', dist=.022, ao=.6), -1, 0, -4.2, rad, .01); alberi(rad, -6.4)
+    # attorno alla rampa: stessa piazza, stessi oggetti
+    rete_muro(rad, 3.4, -4.2, .9, -10, 8); palazzi(rad, -17); cassa_audio(rad, -1.55, H, -1.05, .25); zaino(rad, -2.15, H, -1.15, -.3); zaino(rad, 2.75, H, -1.2, .4); piccione(rad, .9, 2.67, -1.46, .5); piccione(rad, 1.12, 2.67, -1.46, -.6); piccione(rad, -3.1, 2.67, -1.46, .2)
+    for x, z, g_ in ((2.1, 3.0, .4), (-2.9, 3.3, 1.2), (3.6, 2.7, .2)): cono(rad, x, z, g_)
+    g = gruppo_(rad, 1.75, H + .40, -1.36); g.rotation_mode = 'QUATERNION'; g.rotation_quaternion = Quaternion((1, 0, 0), -.16) @ Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_quaternion(); tavola(g).name = 'TAV2'; tk = truck(g, 'TF2'); tk.location = (.19, -.042, 0); t2 = truck(g, 'TR2'); t2.location = (-.19, -.042, 0); t2.rotation_mode = 'XYZ'; t2.rotation_euler = (0, PI, 0)
+    R_ = random.Random(8); erba(rad, [(R_.uniform(-5.5, 6), z0_ + R_.uniform(-.02, .04), R_.randint(10, 30), R_.uniform(.04, .12)) for z0_ in (R * math.sin(A) + .02,) for _ in range(16)])
 
 
 def costruisci(scena):
@@ -569,6 +584,7 @@ def costruisci(scena):
     else: piazza(rad); {'r': rail, 'b': cassa, 'M': pad, 'F': lambda r: None}[scena](rad); luce(sc)
     mob = dict(tav=tavola(rad), tf=truck(rad, 'TF'), tr=truck(rad, 'TR'), fr=scarpa(rad, 'FR'), re=scarpa(rad, 'RE'), sf=stinco(rad, 'SF'), sr=stinco(rad, 'SR'), cf=coscia(rad, 'CF'), cr=coscia(rad, 'CR'), bu=busto(rad), presa=mano(rad, 'PRESA', 'presa'), appoggio=mano(rad, 'APPOGGIO', 'appoggio'))
     mob['of'] = vuoto('OF', rad); mob['or'] = vuoto('OR', rad)
+    mob['avp'], mob['omp'] = braccio(rad, 'P'); mob['ava'], mob['oma'] = braccio(rad, 'A')
     for n_ in ('of', 'or'): mob[n_]['box'] = [-.08, -.05, -.09, .08, .05, .09]
     pantaloni(rad, mob['sf'], mob['cf'], mob['of'], 'F'); pantaloni(rad, mob['sr'], mob['cr'], mob['or'], 'R')
     for o in mob.values(): o.rotation_mode = 'QUATERNION'

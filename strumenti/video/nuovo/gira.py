@@ -8,6 +8,7 @@ B = S.B; LATO = int(os.environ.get('LATO', '720')); DIAF = 19.  # stesso diametr
 CAM = dict(F=((.35, .78, 3.05), .52), V=((3.0, 2.45, 2.75), .62)); CAM.update(r=CAM['F'], b=((.35, .98, 3.05), .62), M=((.35, .92, 3.35), .62))
 
 
+PEZZI = ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or', 'avp', 'omp', 'ava', 'oma')
 LONTANI = {'chioma', 'tr', 'palazzo', 'cornicione', 'serbatoio', 'gambaT', 'scala', 'ant', 'maglia', 'corr', 'paletto', 'cavo', 'stringa'} # gia' dipinti nel fondale
 
 
@@ -34,6 +35,10 @@ def metti(mob, q):
         for n_, x in (('sf', 'F'), ('sr', 'R')):
             if o is mob[n_]: bpy.data.objects['gamba' + x].data.shape_keys.key_blocks['flesso'].value = d.get('f', 0)
     p(mob['tav'], q['tav']); p(mob['tf'], q['tf']); p(mob['tr'], q['tr']); p(mob['fr'], q['fr']); p(mob['re'], q['re']); [p(mob[n], q[n]) for n in ('sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or')]
+    for t in ('avp', 'omp', 'ava', 'oma'):
+        m = q.get(t); o = mob[t]
+        if m: p(o, m); o.scale = [max(.001, m['s'])] * 3
+        else: o.location = (0, -50, 0); o.scale = [.001] * 3
     for t in ('presa', 'appoggio'):
         m = next((h for h in q['mani'] if h['tipo'] == t), None); o = mob[t]
         if m: p(o, m); o.scale = [max(.001, m['s'])] * 3
@@ -79,14 +84,26 @@ def main():
         t0 = time.time(); m = json.load(open(os.path.join(mov, k + '.json'))); F = m['f']; n = len(F); P = np.array([ed(q) for q in F])
         # la camera segue la tavola con calma, e stringe un po' quando la tavola e' lontana
         c = liscia(P, 5);
-        if sce == 'V': tgt = np.stack([c[:, 0] * .9, np.clip(c[:, 1], .75, 9) * .82 + .33, c[:, 2] * .75], 1)
-        else: tgt = np.stack([c[:, 0] * .95, .232 + (c[:, 1] - .1) * .54, c[:, 2] * .4], 1)
-        tgt = liscia(tgt, 3); dist = np.linalg.norm(tgt - np.array(pos), axis=1); zoom = (1.16 if sce == 'F' else 1.45 if sce != 'V' else 1.95); FV = 2 * np.arctan(zoom / 2 / dist); FV = liscia(FV[:, None], 6)[:, 0]
+        if sce == 'V': tgt = c + np.array([0, .10, 0])
+        else: tgt = np.stack([c[:, 0] * .95, .19 + (c[:, 1] - .1) * .54, c[:, 2] * .4], 1)
+        tgt = liscia(tgt, 3); dist = np.linalg.norm(tgt - np.array(pos), axis=1); zoom = (1.10 if sce == 'F' else 1.16 if sce != 'V' else 1.22); FV = 2 * np.arctan(zoom / 2 / dist); FV = liscia(FV[:, None], 6)[:, 0]
+        # il cavallo dei pantaloni non entra mai nel quadro: se serve l'inquadratura scende
+        CV = np.array([tuple(Vector(q['bu']['p']) + Quaternion((q['bu']['q'][3], *q['bu']['q'][:3])) @ Vector((0, -.165, 0))) for q in F]); cp = np.array(pos)
+        def cav(j): verso(cam, tgt[j]); R_ = rot(cam); E_ = np.array(tuple(B(CV[j]) - cam.location)) @ R_; k_ = -E_[2] * math.tan(FV[j] / 2); return (E_[0] / k_, E_[1] / k_, R_) if E_[2] < -.05 else (9, 9, R_)
+        # esce dall'alto o di lato: per tutto il trick si sceglie la via piu' corta
+        pr = [cav(j) for j in range(n)]; serve = lambda a, b: sum(max(0, 1.05 - a_[a]) if b > 0 else max(0, 1.05 + a_[a]) for a_ in pr if max(abs(a_[0]), abs(a_[1])) < 1.05); asse_, verso_ = min(((1, 1), (0, 1), (0, -1)), key=lambda q_: serve(*q_) * (1 if q_[0] else 1.15 if sce == 'V' else 9))
+        for giro in range(12):
+            dy = np.zeros(n); Rq = []
+            for j in range(n): a_ = cav(j); Rq.append(a_[2][:, asse_]); dy[j] = 0 if max(abs(a_[0]), abs(a_[1])) > 1.04 else max(0, 1.05 - a_[asse_] * verso_)
+            if dy.max() < .005: break
+            w_ = 7; d2 = np.array([dy[max(0, j - w_):j + w_ + 1].max() for j in range(n)]); d2 = liscia(d2[:, None], 3)[:, 0]
+            for j in range(n): v_ = Rq[j] * verso_ * d2[j] * dist[j] * math.tan(FV[j] / 2); tgt[j] -= np.array([v_[0], v_[2], -v_[1]]) # da Blender a moto
+        print('CAVALLO', k, 'fuori quadro' if dy.max() < .02 else f'IN VISTA {dy.max():.2f}', flush=True)
         for o in list(mob.values()) + [cam]: o.animation_data_clear()
         prev = {}
         for i, q in enumerate(F):
-            for d in [q[x] for x in ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or')] + q['mani']: # stesso segno dei quaternioni, sennò la sfocatura gira al contrario
-                key = d.get('tipo') or next(x for x in ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or') if d is q[x]); l = prev.get(key)
+            for d in [q[x] for x in PEZZI if x in q] + q['mani']: # stesso segno dei quaternioni, sennò la sfocatura gira al contrario
+                key = d.get('tipo') or next(x for x in PEZZI if d is q.get(x)); l = prev.get(key)
                 if l and sum(x * y for x, y in zip(l, d['q'])) < 0: d['q'] = [-x for x in d['q']]
                 prev[key] = d['q']
             metti(mob, q); chiave(mob, i + 1)
@@ -107,7 +124,7 @@ def main():
             # zona da rendere: pezzi in movimento (con il fotogramma dopo) e la loro ombra
             pts = []
             for jj in (j, min(j + 1, n - 1)):
-                for nm, d in [(x, F[jj][x]) for x in ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or')] + [(h['tipo'], h) for h in F[jj]['mani']]:
+                for nm, d in [(x, F[jj][x]) for x in PEZZI if x in F[jj]] + [(h['tipo'], h) for h in F[jj]['mani']]:
                     x, y, z, w = d['q']; q = Quaternion((w, x, y, z)); pts += [B(q @ v + Vector(d['p'])) for v in box[nm]]
             al = list(pts)
             for v in pts:
