@@ -1,0 +1,140 @@
+"""Gira i video: python gira.py <scena F|r|b|M|V> <cartella dei movimenti .json> <uscita> [--foto] [--soglia n] chiave...
+Il fondale si rende una volta sola, largo e pulito; per ogni fotogramma si rende solo la zona della tavola con la sua ombra e la si
+appoggia sul fondale, spostato come se la camera girasse sul cavalletto. Cosi' un video costa minuti e non ore."""
+import sys, os, json, math, time, subprocess, bpy, cv2, numpy as np
+from mathutils import Vector, Quaternion, Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import scena as S
+B = S.B; LATO = int(os.environ.get('LATO', '720')); DIAF = 19.  # stesso diametro per fondale e zona, o la sfocatura non combacia: diametro del diaframma in millimetri
+CAM = dict(F=((.35, .78, 3.05), .52), V=((3.0, 2.45, 2.75), .62)); CAM.update(r=CAM['F'], b=((.35, .98, 3.05), .62), M=((.35, .92, 3.35), .62))
+
+
+LONTANI = {'chioma', 'tr', 'palazzo', 'cornicione', 'serbatoio', 'gambaT', 'scala', 'ant', 'maglia', 'corr', 'paletto', 'cavo', 'stringa'} # gia' dipinti nel fondale
+
+
+def camera(sc, pos):
+    c = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', c); sc.collection.objects.link(o); sc.camera = o; o.location = B(pos); c.sensor_fit = 'HORIZONTAL'; c.sensor_width = 36; c.dof.use_dof = True; c.dof.aperture_fstop = 1.0; o.rotation_mode = 'QUATERNION'; return o
+
+
+def verso(o, t): d = (B(t) - o.location).normalized(); o.rotation_quaternion = d.to_track_quat('-Z', 'Y')
+def fuoco_px(fov, n): return n / 2 / math.tan(fov / 2)
+def rot(o): return np.array(o.rotation_quaternion.to_matrix())  # colonne = assi della camera
+
+
+def imposta(sc, n):
+    r = sc.render; r.engine = 'CYCLES'; c = sc.cycles; c.samples = n; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'; c.denoising_quality = os.environ.get('DEN', 'BALANCED'); c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 0; c.caustics_reflective = c.caustics_refractive = False; r.use_persistent_data = True; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGB'; r.image_settings.compression = 5
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'; sc.view_settings.exposure = -.05; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('FILI', '4'))
+
+
+def metti(mob, q):
+    def p(o, d):
+        o.location = d['p']; x, y, z, w = d['q']; o.rotation_quaternion = (w, x, y, z)
+        if o in (mob['fr'], mob['re']):
+            for c in o.children:
+                if c.type == 'MESH': c.data.shape_keys.key_blocks['piega'].value = d.get('f', 0) / 40
+        for n_, x in (('sf', 'F'), ('sr', 'R')):
+            if o is mob[n_]: bpy.data.objects['gamba' + x].data.shape_keys.key_blocks['flesso'].value = d.get('f', 0)
+    p(mob['tav'], q['tav']); p(mob['tf'], q['tf']); p(mob['tr'], q['tr']); p(mob['fr'], q['fr']); p(mob['re'], q['re']); [p(mob[n], q[n]) for n in ('sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or')]
+    for t in ('presa', 'appoggio'):
+        m = next((h for h in q['mani'] if h['tipo'] == t), None); o = mob[t]
+        if m: p(o, m); o.scale = [max(.001, m['s'])] * 3
+        else: o.location = (0, -50, 0); o.scale = [.001] * 3
+
+
+def chiave(mob, f):
+    for o in mob.values(): o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_quaternion', frame=f); o.keyframe_insert('scale', frame=f)
+    for o in (mob['fr'], mob['re']):
+        for c in o.children:
+            if c.type == 'MESH': c.data.shape_keys.key_blocks['piega'].keyframe_insert('value', frame=f)
+    for x in 'FR': bpy.data.objects['gamba' + x].data.shape_keys.key_blocks['flesso'].keyframe_insert('value', frame=f)
+
+
+def rete(o):  # tutti i vertici d'ingombro (scatole) in coordinate del pezzo
+    if 'box' in o: b = list(o['box']); return [Vector((x, y, z)) for x in (b[0], b[3]) for y in (b[1], b[4]) for z in (b[2], b[5])]
+    out = []
+    for c in o.children_recursive:
+        if c.type == 'MESH': out += [c.matrix_local @ Vector(b) for b in c.bound_box]
+    lo = [min(v[i] for v in out) for i in range(3)]; hi = [max(v[i] for v in out) for i in range(3)]; return [Vector((a, b, c)) for a in (lo[0], hi[0]) for b in (lo[1], hi[1]) for c in (lo[2], hi[2])]
+
+
+def liscia(a, s): k = np.exp(-.5 * (np.arange(-3 * s, 3 * s + 1) / s) ** 2); k /= k.sum(); p = np.pad(a, ((3 * s, 3 * s), (0, 0)), 'edge'); return np.stack([np.convolve(p[:, i], k, 'valid') for i in range(a.shape[1])], 1)
+
+
+def main():
+    a = sys.argv[1:]; foto = '--foto' in a; a = [x for x in a if x != '--foto']; sp = 6
+    if '--campioni' in a: i = a.index('--campioni'); sp = int(a[i + 1]); del a[i:i + 2]
+    sce, mov, usc, *K = a; os.makedirs(usc, exist_ok=True); sc, rad, mob = S.costruisci(sce); pos, fov = CAM[sce]; cam = camera(sc, pos); imposta(sc, sp); box = {k: rete(o) for k, o in mob.items()}
+    sole = next(o for o in sc.objects if o.name == 'sole'); ds = -(sole.rotation_quaternion @ Vector((0, 0, 1))); tmp = os.path.join(usc, f'_{os.getpid()}'); os.makedirs(tmp, exist_ok=True)
+    # fondale largo
+    cen = (0, 1.55, 0) if sce == 'V' else (0, .42, 0); largo = 1.25 if sce == 'F' else 1.5 if sce == 'M' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
+    if not os.path.exists(fd):
+        for o in mob.values(): o.location = (0, -50, 0)
+        cam.data.angle = largo; cam.data.dof.aperture_fstop = cam.data.lens / DIAF; cam.data.dof.focus_distance = (B(cen) - cam.location).length; sc.render.resolution_x = sc.render.resolution_y = N; sc.cycles.samples = int(os.environ.get('FONDO', '72')); sc.render.use_border = False; sc.render.filepath = fd + '.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(fd + '.tmp.png', fd); sc.cycles.samples = sp
+    for o in list(sc.objects):
+        if o.name.split('.')[0] in LONTANI: o.hide_render = True # gli alberi sono gia' nel fondale
+    fondo = cv2.imread(fd).astype(np.float32); sc.render.resolution_x = sc.render.resolution_y = LATO; sc.render.use_border = True; sc.render.use_crop_to_border = True; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .17; sc.render.motion_blur_position = 'START'
+    ed = lambda q: np.array(q['tav']['p'])
+    for k in K:
+        out = os.path.join(usc, k + '.mp4')
+        if os.path.exists(out) and not foto: continue
+        t0 = time.time(); m = json.load(open(os.path.join(mov, k + '.json'))); F = m['f']; n = len(F); P = np.array([ed(q) for q in F])
+        # la camera segue la tavola con calma, e stringe un po' quando la tavola e' lontana
+        c = liscia(P, 5);
+        if sce == 'V': tgt = np.stack([c[:, 0] * .9, np.clip(c[:, 1], .75, 9) * .82 + .33, c[:, 2] * .75], 1)
+        else: tgt = np.stack([c[:, 0] * .95, .232 + (c[:, 1] - .1) * .54, c[:, 2] * .4], 1)
+        tgt = liscia(tgt, 3); dist = np.linalg.norm(tgt - np.array(pos), axis=1); zoom = (1.16 if sce == 'F' else 1.45 if sce != 'V' else 1.95); FV = 2 * np.arctan(zoom / 2 / dist); FV = liscia(FV[:, None], 6)[:, 0]
+        for o in list(mob.values()) + [cam]: o.animation_data_clear()
+        prev = {}
+        for i, q in enumerate(F):
+            for d in [q[x] for x in ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or')] + q['mani']: # stesso segno dei quaternioni, sennò la sfocatura gira al contrario
+                key = d.get('tipo') or next(x for x in ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or') if d is q[x]); l = prev.get(key)
+                if l and sum(x * y for x, y in zip(l, d['q'])) < 0: d['q'] = [-x for x in d['q']]
+                prev[key] = d['q']
+            metti(mob, q); chiave(mob, i + 1)
+        for o in mob.values():
+            an = o.animation_data.action
+            for lay in an.layers:
+                for st in lay.strips:
+                    for cb in st.channelbags:
+                        for fc in cb.fcurves:
+                            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+        def cam_a(j): j = min(max(j, 0), n - 1); a0 = int(j); a1 = min(a0 + 1, n - 1); f = j - a0; verso(cam, tgt[a0] * (1 - f) + tgt[a1] * f); return FV[a0] * (1 - f) + FV[a1] * f
+        quali = [int(n * x) for x in (.12, .3, .42, .52, .66, .82)] if foto else range(n)
+        FE = os.environ.get('FETTA')
+        if FE: quali = list(range(n))[int(FE[0])::int(FE[2])]
+        vid = None if foto or FE else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{LATO}x{LATO}', '-r', str(m['fps']), '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-threads', '1', out + '.tmp.mp4'], stdin=subprocess.PIPE); st = []
+        for j in quali:
+            sc.frame_set(j + 1); fv = cam_a(j); cam.data.angle = fv; cam.data.dof.aperture_fstop = cam.data.lens / DIAF;  cam.data.dof.focus_distance = (B(P[j]) - cam.location).length; Rc = rot(cam); f = fuoco_px(fv, LATO); bpy.context.view_layer.update()
+            # zona da rendere: pezzi in movimento (con il fotogramma dopo) e la loro ombra
+            pts = []
+            for jj in (j, min(j + 1, n - 1)):
+                for nm, d in [(x, F[jj][x]) for x in ('tav', 'tf', 'tr', 'fr', 're', 'sf', 'sr', 'cf', 'cr', 'bu', 'of', 'or')] + [(h['tipo'], h) for h in F[jj]['mani']]:
+                    x, y, z, w = d['q']; q = Quaternion((w, x, y, z)); pts += [B(q @ v + Vector(d['p'])) for v in box[nm]]
+            al = list(pts)
+            for v in pts:
+                if sce == 'V': # l'ombra cade sulla curva: si prova lungo il raggio
+                    for s in np.linspace(.05, 4, 40):
+                        w = v + ds * s; y, z = w.z, -w.y; z0 = 2.2 * math.sin(math.acos(1 - 1.6 / 2.2))
+                        if (z < 0 and y <= 1.6) or y <= 0 or (0 <= z < z0 and y < 1.6 and math.hypot(z0 - z, 2.2 - y) >= 2.2): al.append(w); break
+                else: al.append(v + ds * (v.z / -ds.z if ds.z < 0 else 0))
+            E = (np.array([tuple(v - cam.location) for v in al]) @ Rc); E = E[E[:, 2] < -.05]; U = np.stack([LATO / 2 + f * E[:, 0] / -E[:, 2], LATO / 2 - f * E[:, 1] / -E[:, 2]], 1); g = 40; x0, y0 = np.floor(U.min(0) - g).astype(int).clip(0, LATO); x1, y1 = np.ceil(U.max(0) + g).astype(int).clip(0, LATO)
+            # fondale ruotato come la camera (media su mezzo fotogramma: e' la sfocatura del movimento)
+            base = np.zeros((LATO, LATO, 3), np.float32); T = 3
+            for t in range(T):
+                fz = cam_a(j + .17 * t / T); R1 = rot(cam); f1 = fuoco_px(fz, LATO); Kc = np.array([[f1, 0, LATO / 2], [0, -f1, LATO / 2], [0, 0, 1]]) @ np.diag([1, 1, -1]); Kb = np.array([[fb, 0, N / 2], [0, -fb, N / 2], [0, 0, 1]]) @ np.diag([1, 1, -1]); M = Kc @ R1.T @ Rb @ np.linalg.inv(Kb); base += cv2.warpPerspective(fondo, M, (LATO, LATO), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            base /= T; cam_a(j)
+            if x1 - x0 > 8 and y1 - y0 > 8:
+                r = sc.render; r.border_min_x = x0 / LATO; r.border_max_x = x1 / LATO; r.border_min_y = 1 - y1 / LATO; r.border_max_y = 1 - y0 / LATO; r.filepath = os.path.join(tmp, 'z.png'); bpy.ops.render.render(write_still=True); z = cv2.imread(r.filepath).astype(np.float32); hh, ww = min(z.shape[0], y1 - y0), min(z.shape[1], x1 - x0); z = z[:hh, :ww]
+                a = np.ones((hh, ww), np.float32); e = 34
+                for i in range(e): v = (i + .5) / e; a[i, :] = np.minimum(a[i, :], v if y0 > 0 else 1); a[hh - 1 - i, :] = np.minimum(a[hh - 1 - i, :], v if y1 < LATO else 1); a[:, i] = np.minimum(a[:, i], v if x0 > 0 else 1); a[:, ww - 1 - i] = np.minimum(a[:, ww - 1 - i], v if x1 < LATO else 1)
+                a = a[..., None]; base[y0:y0 + hh, x0:x0 + ww] = base[y0:y0 + hh, x0:x0 + ww] * (1 - a) + z * a
+            fr = base.clip(0, 255).astype(np.uint8)
+            if FE: cv2.imwrite(os.path.join(usc, f'{k}-{j:03d}.png'), fr)
+            elif foto: st.append(fr)
+            else: vid.stdin.write(fr.tobytes())
+        if FE: pass
+        elif foto: cv2.imwrite(os.path.join(usc, k + '.jpg'), np.concatenate([np.concatenate(st[:3], 1), np.concatenate(st[3:], 1)], 0), [1, 88])
+        else: vid.stdin.close(); vid.wait(); os.replace(out + '.tmp.mp4', out)
+        print('FATTO', k, len(list(quali)), f'{time.time() - t0:.0f}s', flush=True)
+
+
+main()
