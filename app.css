@@ -277,3 +277,4 @@ h1,h2,h3,p{margin:0}
 .passiG{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:4px solid #f7f3ea;min-height:46px}.passiG button{min-height:46px;padding:2px;border:0;border-right:2px solid #3f3b42;border-radius:0;background:none;color:#d5d0c8;font-size:14px;font-weight:700;font-stretch:80%;line-height:1.1}.passiG button:last-child{border-right:0}.passiG button[aria-pressed=true]{background:#F2BD2C;color:#161412}
 .testoG{min-height:92px;padding:11px 14px 0;font-size:16px;line-height:1.35}.lentoG{min-height:44px;margin:6px 14px 14px;padding:0 18px;border:2px solid #6d6870;border-radius:6px;background:none;color:#fff;font-weight:700}.lentoG[aria-pressed=true]{background:#fff;color:#161412;border-color:#fff}.vuotoG{display:grid;place-items:center;padding:24px;color:#fff;font-size:16px}
 @media(max-width:350px){.passiG button{font-size:13px;font-stretch:70%}}
+.rivali button[aria-pressed=true] span{color:#4a4641}
