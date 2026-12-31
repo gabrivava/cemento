@@ -36,3 +36,11 @@ Da Wikimedia Commons. Le versioni ritagliate restano sotto la stessa licenza del
 - `img/spot-4.webp`: [Dresden, Lingnerallee, Skatepark, 17.6.2.40-060705.jpg](https://commons.wikimedia.org/wiki/File:Dresden,_Lingnerallee,_Skatepark,_17.6.2.40-060705.jpg) di Albrecht Voß, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), ritagliata
 - `img/spot-5.webp`: [Hafenpark-2016-Skatepark-Ffm-260.jpg](https://commons.wikimedia.org/wiki/File:Hafenpark-2016-Skatepark-Ffm-260.jpg) di Simsalabimbam, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), ritagliata
 - `img/spot-6.webp`: [Bielefeld Kesselbrink Skatepark.jpg](https://commons.wikimedia.org/wiki/File:Bielefeld_Kesselbrink_Skatepark.jpg) di Zefram, [CC BY 2.0 de](https://creativecommons.org/licenses/by/2.0/de/deed.en), ritagliata
+
+## Moderatore
+
+Lo diventa solo chi si aggiunge a mano, dal pannello di Supabase (SQL Editor), dopo essersi creato un account nell'app:
+
+    insert into privato.moderatori (utente) select id from auth.users where email = 'EMAIL';
+
+Nell'app compare allora la pagina Moderazione, in Profilo. Vede solo persone, video e spot segnalati. Ogni decisione resta in `privato.registro_mod`.
