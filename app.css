@@ -292,3 +292,5 @@ h1,h2,h3,p{margin:0}
 .mondi [aria-pressed=true] svg{opacity:.16}
 .logoM{position:relative;flex:none;margin:-2px 4px;border:3px solid #f7f3ea;border-radius:24%;rotate:-5deg;filter:drop-shadow(3px 5px 3px rgba(0,0,0,.45))}.entra .logoM{animation:sbam .34s calc(.27s + var(--i)*.065s) cubic-bezier(.2,1.5,.4,1) backwards}
 @media(max-height:640px){.logoM{width:42px;height:42px}}
+.daqui{width:100%;justify-content:center;margin-top:6px;color:inherit}
+.numS{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:14px 8px 4px;text-align:center;font-size:14px;line-height:1.2}.numS b{display:block;font-size:42px}.sett_ .frase{padding-bottom:0}.modC code{font-size:14px;overflow-wrap:anywhere}
