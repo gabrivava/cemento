@@ -777,13 +777,34 @@ ${SITO || PROVA ? '' : '<button class="lk" data-a="entraprova">Prova con tutti i
 const verso = (e) => { if (!e) return; const s = e.closest('.grad') || e; scrollTo(0, Math.max(0, s.offsetTop + (s === e ? 0 : $('.bosco').offsetTop) + (s === e ? 0 : e.offsetTop) - innerHeight * .36)); };
 /* ---------- giro delle pagine ---------- */
 let ora = '';
+/* ---------- menu: una ruota sotto il pollice, le strisce entrano dal lato ---------- */
+const VOCI = { home: ['#F2762B', 'cuore'], albero: ['#6C97FF', 'kickflip'], combo: ['#F2BD2C', 'tre'], sfide: ['#FF7D93', 'otto'], spot: ['#35BE9B', 'piccione'], crew: ['#B98CFF', 'teschio'], tavola: ['#4FD0E0', 'tigre'] };
+const novita = { crew: () => O.duelli.some((d) => d.stato === 'attesa' && !d.mia && !esito(d)), spot: () => O.u && ritrovi().some((q) => q.da !== O.u.id && !q.chi.includes(O.u.id)) };
+let qui_ = 'home', menuSu = false, menuT = 0;
+const RUOTA = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F2762B" stroke="#161412" stroke-width="4"/><path d="M32 7A25 25 0 0 1 54 20M32 57A25 25 0 0 1 10 44" fill="none" stroke="#161412" stroke-width="3" stroke-linecap="round" opacity=".45"/><circle cx="32" cy="32" r="15" fill="#f7f3ea" stroke="#161412" stroke-width="4"/><g fill="#161412"><circle cx="32" cy="32" r="4.500"/><circle cx="32" cy="22.500" r="2.200"/><circle cx="40.200" cy="27.200" r="2.200"/><circle cx="40.200" cy="36.800" r="2.200"/><circle cx="32" cy="41.500" r="2.200"/><circle cx="23.800" cy="36.800" r="2.200"/><circle cx="23.800" cy="27.200" r="2.200"/></g></svg>';
+function ruotaMenu() { // il tasto: si aggiorna senza rifarlo, così l'animazione non riparte
+  if (!$('.ruotaM', nav)) nav.innerHTML = `<div class="tendina" id="menu" hidden></div><button class="ruotaM" data-a="menu" aria-controls="menu"><span class="gomma">${RUOTA}</span><span class="scrM"></span><b class="punto"></b></button>`;
+  const b = $('.ruotaM', nav); b.setAttribute('aria-expanded', menuSu); b.setAttribute('aria-label', menuSu ? 'Chiudi il menu' : 'Apri il menu'); $('.scrM', b).textContent = menuSu ? 'Chiudi' : 'Menu'; $('.punto', b).hidden = menuSu || !Object.values(novita).some((f) => f());
+}
+function apriMenu() {
+  const m = $('#menu'), x = conti(), n = tele.length; clearTimeout(menuT); menuSu = true;
+  m.innerHTML = `<button class="buio" data-a="menu" tabindex="-1" aria-label="Chiudi il menu"></button><div class="corsia"><a class="testaM" href="#profilo"><strong class="go">${esc(S.nome || 'Cemento')}</strong><span>Livello ${x.lv}, profilo e impostazioni</span></a>${NAV.map(([h, t], i) => `<a class="voceM ${h === qui_ ? 'qui' : ''}" href="#${h}" style="--c:${VOCI[h][0]};--i:${i}" ${h === qui_ ? 'aria-current="page"' : ''}><span class="fondoM"><i class="spra"></i></span>${sk(VOCI[h][1], 62)}<strong class="go">${t}</strong>${novita[h]?.() ? '<b class="punto"></b>' : ''}${h === qui_ ? '<span class="nastro">Sei qui</span>' : ''}</a>`).join('')}<div class="passaM" aria-hidden="true">${tavola(66, false)}</div></div>`;
+  m.hidden = false; m.className = 'tendina entra'; app.inert = true; document.documentElement.classList.add('fermo_'); nav.classList.add('su'); pitture(); ruotaMenu(); navigator.vibrate?.(12);
+  menuT = setTimeout(() => { m.classList.remove('entra'); $('.passaM', m)?.remove(); tele.length = Math.min(tele.length, n); }, 1150);
+}
+function chiudiMenu(subito) {
+  if (!menuSu) return; const m = $('#menu'); clearTimeout(menuT); menuSu = false; app.inert = false; document.documentElement.classList.remove('fermo_'); nav.classList.remove('su'); m.className = 'tendina esce'; ruotaMenu();
+  menuT = setTimeout(() => { m.hidden = true; m.innerHTML = ''; }, 240); if (!subito) $('.ruotaM', nav).focus({ preventScroll: true });
+}
+nav.addEventListener('click', (e) => { if (e.target.closest('a')) chiudiMenu(true); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuSu) chiudiMenu(); });
 const AVVERTENZA = '<p class="avvertenza">Lo skate può fare male. Metti casco e protezioni, prova solo quello che è alla tua portata e occhio a chi ti sta intorno e al traffico. I consigli dell’app non sostituiscono un istruttore: skati sotto la tua responsabilità. Se sei minorenne, parlane prima con un adulto.</p>';
 function dove() { let h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith('i-')) { try { localStorage.setItem(CH + '-invito', h.slice(2, 12)); } catch { /* niente */ } h = O.u ? 'crew' : 'accesso'; } if (!S.nome && !['accesso', 'privacy'].includes(h)) return ['inizio']; if (h.startsWith('t-') && valida(h.slice(2))) return ['trick', h.slice(2)]; if (h.startsWith('f-')) return ['famiglia', h.slice(2)]; if (h.startsWith('s-')) return amici().some((m) => m.id === h.slice(2)) ? ['skater', h.slice(2)] : ['crew']; if (h.startsWith('p-')) return unoSpot(h.slice(2)) ? ['posto', h.slice(2)] : ['spot']; if (h.startsWith('m-')) return S.muro.some((m) => m.id === +h.slice(2)) ? ['appesa', h.slice(2)] : ['muro']; return [Object.hasOwn(V, h) && !['trick', 'famiglia', 'inizio', 'appesa', 'skater', 'posto'].includes(h) ? h : 'home']; }
 function vai() {
   const [v, a] = dove(), id = v + (a || ''), nuova = id !== ora, y = scrollY; if (nuova && v !== 'tavola') scelto = -1;
   const lat = $('.salti,.rivali')?.scrollLeft, p = (ora = id, tele = [], V[v](a)); app.className = p.c || 'grip'; app.innerHTML = barraProva() + p.h + (p.h.includes('class="sotto"') ? '' : AVVERTENZA); pitture(); fotoSpot(); if (/^grip/.test(p.c || 'grip')) { const g = GRIP[S.grip][2]; app.style.background = g ? `linear-gradient(rgba(12,11,13,.5),rgba(12,11,13,.5)),url(img/grip.webp) 0 0/256px,${g}` : ''; app.style.backgroundBlendMode = g ? 'normal,screen,normal' : ''; } else { app.style.background = app.style.backgroundBlendMode = ''; } video();
   const sl = $('.salti,.rivali'); if (sl) { if (!nuova) sl.scrollLeft = lat; const q = $('.qui', sl); if (q && (q.offsetLeft < sl.scrollLeft || q.offsetLeft + q.offsetWidth > sl.scrollLeft + sl.clientWidth)) sl.scrollLeft = q.offsetLeft - 60; }
-  nav.hidden = !!p.senza; const on = p.nav || v; nav.innerHTML = NAV.map(([h, t, i]) => `<a href="#${h}" ${h === on ? 'aria-current="page"' : ''}>${h === 'crew' && O.duelli.some((d) => d.stato === 'attesa' && !d.mia && !esito(d)) || h === 'spot' && O.u && ritrovi().some((q) => q.da !== O.u.id && !q.chi.includes(O.u.id)) ? '<b class="punto"></b>' : ''}${sv(i, 23, 2.3)}${t}</a>`).join('');
+  nav.hidden = !!p.senza; const on = p.nav || v; qui_ = on; if (nuova) chiudiMenu(true); ruotaMenu();
   if (!nuova) scrollTo(0, y); else if (v === 'albero') verso($(`.nodo[data-k="${sel}"]`)); else scrollTo(0, 0);
 }
 /* ---------- video sul telefono ---------- */
@@ -872,6 +893,7 @@ const A = {
   filtro: (k) => { filtro = k; vai(); }, nodo: (k) => { sel = +k; latoS = Math.max(0, NODI[sel].ks.findIndex((x) => !fatto(x))); vai(); }, latos: (k) => { latoS = +k; vai(); },
   stadio: (k, d) => { const era = vicino(k) ? 'vicino' : inProva(k) ? 'provo' : ''; delete S.vic[k]; S.prova = S.prova.filter((x) => x !== k); if (era !== d.d) { S.prova.push(k); if (d.d === 'vicino') S.vic[k] = Date.now(); } salva(); vai(); },
   salta: (k) => { const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
+  menu: () => { if (menuSu) chiudiMenu(); else apriMenu(); },
   spunta: (k) => { if (fatto(k)) riapri(k); else { oggiSkato(k); chiudi(k); if (dove()[0] === 'trick') scrollTo(0, 0); } vai(); },
   riapri: (k) => { riapri(k); vai(); }, indietro: () => { if (passi > 0) history.back(); else location.hash = 'albero'; },
   cado: (k) => { segna(k, 1); controlla(); salva(); vai(); },
