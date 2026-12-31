@@ -40,9 +40,12 @@ def metti(mob, q):
         if m: p(o, m); o.scale = [max(.001, m['s'])] * 3
         else: o.location = (0, -50, 0); o.scale = [.001] * 3
     for t in ('presa', 'appoggio'):
-        m = next((h for h in q['mani'] if h['tipo'] == t), None); o = mob[t]
-        if m: p(o, m); o.scale = [max(.001, m['s'])] * 3
-        else: o.location = (0, -50, 0); o.scale = [.001] * 3
+        m = next((h for h in q['mani'] if h['tipo'] == t and not h.get('ferma')), None)
+        for l in 'DS':
+            if t + l not in mob: continue
+            for o, d in ((mob[t + l], m), (mob['pa' + t[0] + l], q.get('pa' + t[0]))):
+                if m and d and bool(m.get('dx')) == (l == 'D'): p(o, d); o.scale = (1, 1, 1)
+                else: o.location = (0, -50, 0)
 
 
 def chiave(mob, f):
@@ -67,7 +70,7 @@ def liscia(a, s): k = np.exp(-.5 * (np.arange(-3 * s, 3 * s + 1) / s) ** 2); k /
 def main():
     a = sys.argv[1:]; foto = '--foto' in a; a = [x for x in a if x != '--foto']; sp = 6
     if '--campioni' in a: i = a.index('--campioni'); sp = int(a[i + 1]); del a[i:i + 2]
-    sce, mov, usc, *K = a; os.makedirs(usc, exist_ok=True); sc, rad, mob = S.costruisci(sce); pos, fov = CAM[sce]; cam = camera(sc, pos); imposta(sc, sp); box = {k: rete(o) for k, o in mob.items()}
+    sce, mov, usc, *K = a; os.makedirs(usc, exist_ok=True); sc, rad, mob = S.costruisci(sce, any(q['mani'] for k in K for q in json.load(open(os.path.join(mov, k + '.json')))['f'])); pos, fov = CAM[sce]; cam = camera(sc, pos); imposta(sc, sp); box = {k: rete(o) for k, o in mob.items()}
     sole = next(o for o in sc.objects if o.name == 'sole'); ds = -(sole.rotation_quaternion @ Vector((0, 0, 1))); tmp = os.path.join(usc, f'_{os.getpid()}'); os.makedirs(tmp, exist_ok=True)
     # fondale largo
     cen = (0, 1.55, 0) if sce == 'V' else (0, .42, 0); largo = 1.25 if sce == 'F' else 1.5 if sce == 'M' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
@@ -85,7 +88,7 @@ def main():
         # la camera segue la tavola con calma, e stringe un po' quando la tavola e' lontana
         c = liscia(P, 5);
         if sce == 'V': tgt = c + np.array([0, .10, 0])
-        else: tgt = np.stack([c[:, 0] * .95, .19 + (c[:, 1] - .1) * .54, c[:, 2] * .4], 1)
+        else: tgt = np.stack([c[:, 0], .19 + (c[:, 1] - .1) * .54, c[:, 2] * .4], 1)
         tgt = liscia(tgt, 3); dist = np.linalg.norm(tgt - np.array(pos), axis=1); zoom = (1.10 if sce == 'F' else 1.16 if sce != 'V' else 1.22); FV = 2 * np.arctan(zoom / 2 / dist); FV = liscia(FV[:, None], 6)[:, 0]
         # il cavallo dei pantaloni non entra mai nel quadro: se serve l'inquadratura scende
         CV = np.array([tuple(Vector(q['bu']['p']) + Quaternion((q['bu']['q'][3], *q['bu']['q'][:3])) @ Vector((0, -.165, 0))) for q in F]); cp = np.array(pos)
@@ -124,7 +127,7 @@ def main():
             # zona da rendere: pezzi in movimento (con il fotogramma dopo) e la loro ombra
             pts = []
             for jj in (j, min(j + 1, n - 1)):
-                for nm, d in [(x, F[jj][x]) for x in PEZZI if x in F[jj]] + [(h['tipo'], h) for h in F[jj]['mani']]:
+                for nm, d in [(x, F[jj][x]) for x in PEZZI if x in F[jj]] + [(h['tipo'] + ('D' if h.get('dx') else 'S'), h) for h in F[jj]['mani']]:
                     x, y, z, w = d['q']; q = Quaternion((w, x, y, z)); pts += [B(q @ v + Vector(d['p'])) for v in box[nm]]
             al = list(pts)
             for v in pts:

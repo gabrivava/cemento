@@ -14,5 +14,5 @@ def prendi():
         return s, b
 def lavora():
     while (p := prendi()):
-        r = subprocess.run([sys.executable, G, p[0], mov, usc, *p[1]], env={**os.environ, 'FILI': '1'}, capture_output=True, text=True); print('\n'.join(x for x in (r.stdout + r.stderr).split('\n') if 'FATTO' in x or 'Error' in x), flush=True)
+        r = subprocess.run([sys.executable, G, p[0], mov, usc, *p[1]], env={**os.environ, 'FILI': '1'}, capture_output=True, text=True); print('\n'.join(x for x in (r.stdout + r.stderr).split('\n') if x.startswith('FATTO') or 'VISTA' in x or 'Error' in x and 'CUEW' not in x), flush=True)
 T = [threading.Thread(target=lavora) for _ in range(int(os.environ.get('INSIEME', '4')))]; [t.start() for t in T]; [t.join() for t in T]; print('CODA FINITA')

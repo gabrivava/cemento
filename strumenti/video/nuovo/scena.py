@@ -362,21 +362,53 @@ def piega(g, z0=.045, z1=.085, gradi=40): # la scarpa si flette alla base delle 
             t = Vector((0, math.sin(a), math.cos(a))); nn = Vector((0, math.cos(a), -math.sin(a))); k.data[i].co = c + nn * h + t * max(0, z - z1)
 
 
-def mano(rad, nome, tipo):
-    """guanto a maglia: dita e palmo fusi in una sola superficie"""
-    g = vuoto(nome, rad); mb = bpy.data.metaballs.new(nome); mb.resolution = mb.render_resolution = .0055; mb.threshold = .08; o = bpy.data.objects.new(nome + 'm', mb); bpy.context.scene.collection.objects.link(o)
-    def palla(p, r): e = mb.elements.new(type='BALL'); e.co = p; e.radius = r * 1.9; e.stiffness = 1.6
-    def cap(a, b, r0, r1): d = (Vector(b) - Vector(a)).length; n = max(2, int(d / .007)); [palla(Vector(a).lerp(Vector(b), i / n), r0 + (r1 - r0) * i / n) for i in range(n + 1)]
-    if tipo == 'presa':  # il bordo della tavola passa in (0,0,0): dita sotto, pollice sopra, polso in fuori
-        for i, x in enumerate((-.03, -.01, .01, .03)): l = (0, .006, .008, -.002)[i]; cap((x, .012, .052), (x, -.016, .036), .0095, .0092); cap((x, -.016, .036), (x, -.019, -.004 - l), .0092, .0082)
-        cap((-.028, .022, .066), (.028, .022, .066), .016, .016); cap((-.022, .03, .09), (.022, .03, .09), .016, .016); cap((.036, .026, .072), (.03, .018, .035), .011, .0095); cap((.03, .018, .035), (.014, .0165, .004), .0095, .0085); polso, giu = Vector((0, .04, .108)), Vector((0, .125, .15))
-    else:  # mano aperta sul coping
-        for i, x in enumerate((-.033, -.011, .011, .033)): cap((x, .016, -.03), (x * 1.18, .012, -.066), .0095, .009); cap((x * 1.18, .012, -.066), (x * 1.25, -.006 + .004, -.086 - (0, .006, .006, -.004)[i]), .009, .0078)
-        cap((-.03, .016, -.02), (.03, .016, -.02), .0145, .0145); cap((-.026, .019, .01), (.026, .019, .01), .0165, .0165); cap((.038, .018, .008), (.062, .012, -.03), .0115, .009); polso, giu = Vector((0, .045, .022)), Vector((0, .16, .03))
-    cap(polso - Vector((0, .012, .006)), polso + (giu - polso) * .3, .02, .02)
-    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); me.materials.clear(); me.materials.append(materiale(nome + 'g', (.022, .022, .025), .95, bump=1., scala=330, var=.3, sheen=.7)); h = bpy.data.objects.new(nome + 'g', me); bpy.context.scene.collection.objects.link(h); h.parent = g; me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-    fel = materiale(nome + 'f', (.20, .21, .23), .95, bump=.8, scala=240, var=.3, sheen=.3); buio = materiale(nome + 'n', (.02, .02, .02), 1.); d = giu - polso; pts = [polso + d * t for t in (.16, .2, .34, .38, .6, .85, 1.15, 1.17)]; pass
-    return g
+def mano(rad, nome, tipo, lato):
+    """mano vera: ossa, polpastrelli, nocche, unghie. Le dita stanno ferme sull'appoggio, il palmo ruota col polso. lato = 1 destra, -1 sinistra"""
+    from mathutils import noise
+    g, pal = vuoto(nome, rad), vuoto(nome + 'pal', rad); v, f = [], []; S_ = lambda p: Vector((p[0] * lato, p[1], p[2])); unghie = []
+    def cap(P, R_, piatto=1., seg=14): # catena di sfere e coni: un dito
+        P = [S_(p) for p in P]; Q = []; rr = []
+        for a, b, r0, r1 in zip(P, P[1:], R_, R_[1:]): n = 7; Q += [a.lerp(b, k / n) for k in range(n)]; rr += [r0 + (r1 - r0) * k / n for k in range(n)]
+        Q.append(P[-1]); rr.append(R_[-1]); t0, t1 = (Q[0] - Q[1]).normalized(), (Q[-1] - Q[-2]).normalized(); Q = [Q[0] + t0 * rr[0] * .95, Q[0] + t0 * rr[0] * .6] + Q + [Q[-1] + t1 * rr[-1] * .55, Q[-1] + t1 * rr[-1] * .85, Q[-1] + t1 * rr[-1] * .98]; rr = [rr[0] * .2, rr[0] * .8] + rr + [rr[-1] * .84, rr[-1] * .5, rr[-1] * .12]; k0 = len(v); pa = None
+        for q_, p in enumerate(Q):
+            d = (Q[min(q_ + 1, len(Q) - 1)] - Q[max(q_ - 1, 0)]).normalized(); a = (d.orthogonal() if pa is None else pa - d * pa.dot(d)).normalized(); pa = a; b = d.cross(a)
+            for k in range(seg): w = 2 * PI * k / seg; v.append(p + (a * math.cos(w) + b * math.sin(w)) * rr[q_])
+        f.extend((k0 + q_ * seg + k, k0 + q_ * seg + (k + 1) % seg, k0 + (q_ + 1) * seg + (k + 1) % seg, k0 + (q_ + 1) * seg + k) for q_ in range(len(Q) - 1) for k in range(seg)); f.append(tuple(k0 + k for k in range(seg))[::-1]); f.append(tuple(k0 + (len(Q) - 1) * seg + k for k in range(seg)))
+    if tipo == 'presa': # il bordo della tavola e' in (0,0,0) e la tavola sta verso -z: dita sotto che stringono, pollice sopra
+        D = [(.0315, .92, .0082), (.0105, 1.03, .0087), (-.0105, .97, .0084), (-.0305, .80, .0074)] # indice, medio, anulare, mignolo
+        for x, L_, r_ in D:
+            m = (x, .0005 - abs(x) * .06, .034); cap([(x * .72, .040, .094), (x * .92, .020, .062), m], [.0125, .0118, r_ * 1.32]); p1 = (x * 1.03, -.0185, .034 - .036 * L_); p2 = (x * 1.03, -.0215, .034 - .064 * L_); p3 = (x * 1.0, -.0165, .034 - .085 * L_); cap([m, p1, p2, p3], [r_ * 1.28, r_ * 1.12, r_ * 1.0, r_ * .86])
+        cap([(.026, .040, .086), (.0415, .0315, .060), (.0400, .0225, .030), (.0310, .0150, .002), (.0265, .0135, -.012)], [.0165, .0150, .0118, .0112, .0095]); cap([(.018, .034, .080), (.026, .020, .052)], [.017, .012]) # pollice e monte del pollice
+        cap([(-.020, .036, .086), (-.027, .018, .055)], [.0155, .0115]); cap([(0, .036, .086), (0, .014, .050)], [.0165, .0125]); cap([(0, .046, .098), (0, .062, .124), (0, .076, .146)], [.0215, .0215, .0235]); cap([(.010, .046, .098), (.008, .062, .126)], [.018, .018]); cap([(-.010, .046, .098), (-.008, .062, .126)], [.018, .018])
+        un = [((.0268, .0206, -.0115), (0, 1, -.10), (-.25, 0, -1), .0060, .0080)]; piano_, giu0 = .034, .066; asse_z = lambda p: p.z
+    else: # mano aperta che spinge sul coping (il tubo passa in 0,0,0 lungo x)
+        D = [(.032, .95, .0082, .30), (.0108, 1.05, .0087, .08), (-.0108, .98, .0084, -.10), (-.031, .80, .0074, -.32)]
+        for x, L_, r_, ap in D:
+            m = (x, .0185, -.028); cap([(x * .72, .022, .032), (x * .92, .021, .002), m], [.0128, .0120, r_ * 1.32]); s_ = math.sin(ap); p1 = (x + s_ * .036, .0165, -.028 - .036 * L_); p2 = (x + s_ * .058, .0045, -.028 - .058 * L_); p3 = (x + s_ * .070, -.0125, -.028 - .070 * L_); cap([m, p1, p2, p3], [r_ * 1.28, r_ * 1.12, r_ * 1.0, r_ * .86])
+        cap([(.024, .022, .026), (.046, .020, .006), (.064, .0165, -.020), (.074, .0115, -.044)], [.0165, .0145, .0112, .0092]); cap([(0, .022, .030), (0, .020, -.006)], [.0175, .0135]); cap([(-.020, .022, .026), (-.026, .020, -.004)], [.0160, .0120]); cap([(0, .026, .030), (0, .052, .034), (0, .086, .036)], [.0225, .0220, .0240]); cap([(.010, .026, .032), (.008, .056, .034)], [.018, .018]); cap([(-.010, .026, .032), (-.008, .056, .034)], [.018, .018]); un = [((.0735, .0205, -.0455), (0, 1, .1), (.4, -.3, -1), .0060, .0082)] + [(tuple(((x + math.sin(ap) * .066), -.0040 + .0040, -.028 - .0715 * L_)), (0, .72, -.7), (math.sin(ap), -.7, -.7), .0050, .0068) for x, L_, r_, ap in D]; piano_, giu0 = -.028, .010
+    ca, ro = (.52, .285, .165), (.60, .24, .17); pl = materiale(nome + 'pelle', ca, .52, var=.16, scala=70, ao=.45, aod=.02); b_ = pl.node_tree.nodes['Principled BSDF']; b_.inputs['Subsurface Weight'].default_value = .09; b_.inputs['Subsurface Radius'].default_value = (.010, .0035, .0018); b_.inputs['Subsurface Scale'].default_value = .5
+    me = bpy.data.meshes.new(nome); me.from_pydata([tuple(p) for p in v], [], f); o = bpy.data.objects.new(nome + 'm', me); bpy.context.scene.collection.objects.link(o)
+    rm = o.modifiers.new('r', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = .0017; sm_ = o.modifiers.new('s', 'SMOOTH'); sm_.factor = .5; sm_.iterations = 7; dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o)
+    n_ = len(m2.vertices); nr = [q.normal.copy() for q in m2.vertices]
+    for q, no in zip(m2.vertices, nr): # rughe sottili sulle nocche e tendini
+        p = q.co; q.co = p + no * (.00045 * noise.noise(p * 260) - .00035 * abs(math.sin(p.z * 900 + 3 * noise.noise(p * 80))) * math.exp(-((p.z - (.034 - .036)) / .006) ** 2 - ((p.z - piano_) / .5) ** 2))
+    m2.materials.clear(); m2.materials.append(pl); m2.polygons.foreach_set('use_smooth', [True] * len(m2.polygons)); h = bpy.data.objects.new(nome + 'g', m2); bpy.context.scene.collection.objects.link(h); h.parent = rad
+    un_m = materiale(nome + 'ung', (.72, .46, .36), .28, ao=.2); uo = []
+    for c, su, dr, w, l_ in un: # unghia: scudetto bombato
+        c = S_(c); su = S_(su).normalized(); dr = S_(dr); dr = (dr - su * dr.dot(su)).normalized(); la = su.cross(dr); vv, ff = [], []; N_ = 8
+        for a in range(N_ + 1):
+            for b in range(N_ + 1): x, y = 2 * a / N_ - 1, 2 * b / N_ - 1; r_ = max(abs(x), abs(y)); q_ = math.hypot(x, y) or 1; x, y = x * r_ / q_, y * r_ / q_; vv.append(c + la * x * w + dr * y * l_ - su * (.0022 * x * x + .0010 * max(0, y) ** 2))
+        ff = [(a * (N_ + 1) + b, a * (N_ + 1) + b + 1, (a + 1) * (N_ + 1) + b + 1, (a + 1) * (N_ + 1) + b) for a in range(N_) for b in range(N_)]; k = oggetto(nome + 'u', vv, ff, un_m, rad); k.modifiers.new('sp', 'SOLIDIFY').thickness = .0008; uo.append(k)
+    ar = bpy.data.armatures.new('ossa' + nome); ao_ = bpy.data.objects.new('ossa' + nome, ar); bpy.context.scene.collection.objects.link(ao_); ao_.parent = rad; bpy.context.view_layer.objects.active = ao_; bpy.ops.object.mode_set(mode='EDIT'); piv = (0, -.002, .034) if tipo == 'presa' else (0, .018, -.028)
+    for b, q in (('d', (0, 0, 0)), ('p', piv)): e = ar.edit_bones.new(b); e.head = q; e.tail = (q[0], q[1] + .05, q[2]); e.roll = 0
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for b, t in (('d', g), ('p', pal)): c = ao_.pose.bones[b].constraints.new('COPY_TRANSFORMS'); c.target = t
+    for ob in [h] + uo:
+        A, B2 = ob.vertex_groups.new(name='d'), ob.vertex_groups.new(name='p')
+        for q in ob.data.vertices:
+            x = q.co; pol = x.x * lato > .036 and tipo == 'presa'; u = max(0, min(1, (x.z - (piano_ - .004 + (.012 if pol else 0))) / .030)); u = u * u * (3 - 2 * u); A.add([q.index], 1 - u, 'REPLACE'); B2.add([q.index], u, 'REPLACE')
+        md = ob.modifiers.new('ossa', 'ARMATURE'); md.object = ao_; md.use_deform_preserve_volume = True; ob.modifiers.move(len(ob.modifiers) - 1, 0)
+    ao_.hide_render = True; g['box'] = [-.06, -.04, -.10, .06, .06, .06]; pal['box'] = [-.05, -.02, -.02, .05, .10, .12]; return g, pal
 
 
 def rumore_piano(): pass
@@ -555,7 +587,7 @@ def pad(rad):
 
 def braccio(rad, nome): # avambraccio (dal polso al gomito) e parte alta, in felpa
     fe = materiale('felpa', PANNA, .95, bump=.45, scala=520, var=.3, sheen=.4, ao=.6, aod=.05); co = materiale('costina', tuple(c * .8 for c in PANNA), .95, bump=.8, scala=700, var=.2, sheen=.3); a, b = vuoto('AV' + nome, rad), vuoto('OM' + nome, rad); L_ = .30
-    tela('av', [(.022, .034, .034, 0, 0), (.05, .041, .041, 0, 0), (.12, .046, .046, 0, 0), (.24, .052, .052, 0, 0), (L_ + .02, .053, .053, 0, 0), (L_ + .05, .040, .040, 0, 0)], fe, a, U=48, seme=21, righe=80, pieghe=[(.05, .005, .008, .4), (.075, .006, .009, 2.6), (.105, .005, .010, 1.), (.25, .005, .010, -1.8), (.28, .006, .010, -1.2)]); tela('polsino', [(-.008, .031, .031, 0, 0), (.03, .034, .034, 0, 0)], co, a, U=40, seme=22, righe=8); tubo('polsoG', [(0, -.03, 0), (0, .03, 0)], .024, materiale('guanto', (.022, .022, .025), .95, bump=1., scala=330, sheen=.7), a)
+    tela('av', [(.038, .033, .033, 0, 0), (.062, .043, .042, 0, 0), (.12, .046, .046, 0, 0), (.24, .052, .052, 0, 0), (L_ + .02, .053, .053, 0, 0), (L_ + .05, .040, .040, 0, 0)], fe, a, U=48, seme=21, righe=80, pieghe=[(.05, .005, .008, .4), (.075, .006, .009, 2.6), (.105, .005, .010, 1.), (.25, .005, .010, -1.8), (.28, .006, .010, -1.2)]); tela('polsino', [(.012, .0275, .0265, 0, 0), (.045, .033, .032, 0, 0)], co, a, U=40, seme=22, righe=8); tubo('polsoG', [(0, -.012, 0), (0, .05, 0)], .0225, materiale('pelleP', (.52, .285, .165), .52, var=.16, scala=70), a)
     tela('om', [(-.05, .040, .040, 0, 0), (-.02, .053, .053, 0, 0), (.12, .058, .058, 0, 0), (L_, .070, .070, 0, 0), (L_ + .28, .095, .095, 0, 0)], fe, b, U=48, seme=23, righe=70, pieghe=[(.02, .006, .010, -1.6), (.05, .005, .012, -1.), (.2, .005, .02, 1.)])
     a['box'] = [-.06, -.03, -.06, .06, L_ + .06, .06]; b['box'] = [-.08, -.06, -.08, .08, L_ + .10, .08]; return a, b
 
@@ -578,12 +610,15 @@ def quarter(rad):
     R_ = random.Random(8); erba(rad, [(R_.uniform(-5.5, 6), z0_ + R_.uniform(-.02, .04), R_.randint(10, 30), R_.uniform(.04, .12)) for z0_ in (R * math.sin(A) + .02,) for _ in range(16)])
 
 
-def costruisci(scena):
+def costruisci(scena, mani=True):
     svuota(); sc = bpy.context.scene; rad = vuoto('RADICE'); rad.rotation_euler = (PI / 2, 0, 0)
     if scena == 'V': quarter(rad); luce(sc, (.42, .6, .62))
     else: piazza(rad); {'r': rail, 'b': cassa, 'M': pad, 'F': lambda r: None}[scena](rad); luce(sc)
-    mob = dict(tav=tavola(rad), tf=truck(rad, 'TF'), tr=truck(rad, 'TR'), fr=scarpa(rad, 'FR'), re=scarpa(rad, 'RE'), sf=stinco(rad, 'SF'), sr=stinco(rad, 'SR'), cf=coscia(rad, 'CF'), cr=coscia(rad, 'CR'), bu=busto(rad), presa=mano(rad, 'PRESA', 'presa'), appoggio=mano(rad, 'APPOGGIO', 'appoggio'))
+    mob = dict(tav=tavola(rad), tf=truck(rad, 'TF'), tr=truck(rad, 'TR'), fr=scarpa(rad, 'FR'), re=scarpa(rad, 'RE'), sf=stinco(rad, 'SF'), sr=stinco(rad, 'SR'), cf=coscia(rad, 'CF'), cr=coscia(rad, 'CR'), bu=busto(rad), )
     mob['of'] = vuoto('OF', rad); mob['or'] = vuoto('OR', rad)
+    if mani:
+        for t_, k_ in (('presa', 'p'), ('appoggio', 'a')):
+            for l_, s_ in (('D', 1), ('S', -1)): mob[t_ + l_], mob['pa' + k_ + l_] = mano(rad, t_ + l_, t_, s_)
     mob['avp'], mob['omp'] = braccio(rad, 'P'); mob['ava'], mob['oma'] = braccio(rad, 'A')
     for n_ in ('of', 'or'): mob[n_]['box'] = [-.08, -.05, -.09, .08, .05, .09]
     pantaloni(rad, mob['sf'], mob['cf'], mob['of'], 'F'); pantaloni(rad, mob['sr'], mob['cr'], mob['or'], 'R')
