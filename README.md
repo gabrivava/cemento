@@ -1,4 +1,6 @@
-# Cemento
+# Skate Crew
+
+Prima si chiamava Cemento: nel codice restano con quel nome la cartella, le chiavi salvate sui telefoni e la cache, che non vanno rinominate o si perdono i progressi.
 
 App per imparare i trick di skate: albero dei trick, combo, sticker, sessioni, dado e S.K.A.T.E.
 

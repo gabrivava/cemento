@@ -1,4 +1,4 @@
-// Cemento: trick, albero, sticker. Tutti i contenuti dell'app stanno qui.
+// Skate Crew: trick, albero, sticker. Tutti i contenuti dell'app stanno qui.
 // Chiave di un trick: stance-entrata  oppure  stance-entrata-ostacolo-lato-uscita
 // es. "r-kick" = kickflip regular, "r-kick-btail-b-roll" = kickflip backside tailslide su box
 const ICONE = 'roll ollie shove r5050 b5050 manual fs180 rboard bnose nmanual bs180 r50 b50 rfeeble btail kick rlip bng heel rsmith bcrook varial rcrook blip shove3 tre fsflip rover bblunt bsmith bsflip rnose hard rblunt bnb bigspin nocomply boneless fastplant handplant imposs casper primo onefoot vheel inward double laser dropin rock axle qblunt bover bfeeble bboard rng rtail rnb fmanual smanual snmanual fshove fsheel bsheel fs360 bs360 bigflip vpump vkickb vkickf vtail vnose vfrock vrnr v5050 v50 vfeeble vsmith vlip vng vnb vdis vair vbat vinv vplant vpivot vegg v540 v720 v900 vjudo vslash vstale vtape vcab'.split(' ');
