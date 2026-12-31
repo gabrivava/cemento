@@ -272,10 +272,10 @@ const GRAFICHE = [
 ];
 // CREW: tipi di obiettivo [nome, frase, unità, spiegazione, icona]
 const TIPI = {
-  trick: ['Trick', (n) => `Chiudi ${n} trick`, 'trick', 'Conta ogni trick nuovo', 'kick'],
-  combo: ['Combo', (n) => `Chiudi ${n} combo`, 'combo', 'Solo quelle nuove', 'rcrook'],
-  giorni: ['Giorni', (n) => `Skata ${n} ${n === 1 ? 'giorno' : 'giorni'}`, 'giorni in skate', 'Vale anche se cadi soltanto', 'roll'],
-  punti: ['Punti', (n) => `Fai ${n} punti`, 'punti', 'I trick difficili pesano di più', 'tre'],
+  trick: ['Trick', (n) => `Chiudi ${n} trick ${n === 1 ? 'nuovo' : 'nuovi'}`, 'trick nuovi', 'Ogni trick chiuso per la prima volta', 'kick'],
+  combo: ['Combo', (n) => `Chiudi ${n} combo ${n === 1 ? 'nuova' : 'nuove'}`, 'combo nuove', 'Solo combo mai chiuse prima', 'rcrook'],
+  giorni: ['Giorni', (n) => `Skata ${n} ${n === 1 ? 'giorno' : 'giorni'}`, 'giorni in skate', 'Ogni giorno in cui skati, anche se cadi e basta', 'roll'],
+  punti: ['Punti', (n) => `Fai ${n} punti`, 'punti', 'Li danno i trick nuovi: più sono difficili, più ne danno', 'tre'],
   k: ['Un trick preciso', () => '', '', 'Ne scegli uno e lo chiudi', 'ollie'],
 };
 // skater finti per provare la crew. g = fin dove arriva, combo = gradini di combo, w = dove preferisce, r = trick a settimana, ora = questa settimana, ob = obiettivi [settimana, mese]
@@ -306,3 +306,10 @@ const SPOT_FINTI = [
   { id: 'finto5', nome: "Hafenpark", zona: "Francoforte", note: "Tutto curve e dossi, sul fiume.", lat: null, lon: null, ost: [['bowl', 2], ['bank', 1], ['piano', 1]], fondo: 1, luce: null, cac: null, foto: ['img/spot-5.webp'], cred: ["Simsalabimbam", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Hafenpark-2016-Skatepark-Ffm-260.jpg", "https://creativecommons.org/licenses/by-sa/4.0"] },
   { id: 'finto6', nome: "Kesselbrink", zona: "Bielefeld", note: "", lat: null, lon: null, ost: [['quarter', 2], ['bank', 1], ['box', 2]], fondo: 1, luce: null, cac: null, foto: ['img/spot-6.webp'], cred: ["Zefram", "CC BY 2.0 de", "https://commons.wikimedia.org/wiki/File:Bielefeld_Kesselbrink_Skatepark.jpg", "https://creativecommons.org/licenses/by/2.0/de/deed.en"] },
 ];
+// l'obiettivo di crew spiegato per intero: [che cosa fare, che cosa conta]
+const PATTO = {
+  trick: [(n) => `Chiudete ${n} trick nuovi tutti insieme`, 'Ogni trick che uno di voi chiude per la prima volta, combo comprese. Rifarne uno già chiuso non conta.'],
+  combo: [(n) => `Chiudete ${n} combo nuove tutti insieme`, 'Ogni combo che uno di voi chiude per la prima volta. I trick singoli non contano.'],
+  giorni: [(n) => `Skatate ${n} giorni in totale`, 'Ogni giorno in cui uno di voi skata vale 1, anche se cade e basta. Se lo stesso giorno skatate in tre, vale 3.'],
+  punti: [(n) => `Fate ${n} punti tutti insieme`, 'I punti di ogni trick che uno di voi chiude per la prima volta: più è difficile, più ne dà.'],
+};
