@@ -346,38 +346,30 @@ let filtroV = 'T', latoS = 0, scelto = -1, filtro = 'T', sel = null, cerca = '',
 const V = {};
 V.inizio = () => ({ c: 'grip', senza: true, h: `<div style="display:flex;justify-content:center;margin-top:3vh">${sk('cuore', 190)}</div><h1 class="go" style="font-size:78px;text-align:center">Cemento</h1><p style="text-align:center;font-size:18px;margin:8px 0 26px">Chiudi trick, sali di livello, riempi la tavola di sticker.</p>
 <form id="via"><label for="nome" style="font-weight:700">Come ti chiami?</label><input class="campo" id="nome" name="nome" maxlength="20" autocomplete="nickname" style="margin:6px 0 20px"><fieldset style="border:0;padding:0;margin:0 0 22px"><legend style="font-weight:700;padding:0 0 6px">Quale piede sta davanti?</legend><div class="riga"><button type="button" class="b ${S.goofy ? 'o' : 'c'}" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Sinistro, regular</button><button type="button" class="b ${S.goofy ? 'c' : 'o'}" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Destro, goofy</button></div></fieldset><button class="b c" style="width:100%;background:#F2762B;border-color:#F2762B">Inizia</button></form>${SITO ? '<a class="lk" href="#accesso" style="display:flex;justify-content:center">Ho già un account</a>' : ''}` });
-/* ---------- il tuo park: ogni trick chiuso lascia un segno sulla struttura dove si fa ---------- */
-const PARK = { // scritta, dove sta il numero, dove sta l'ultimo trick chiuso [x, y, giro], sagoma, dettagli
-  V: ['in rampa', [180, 92], [286, 60, -28], 'M8 26H58Q62 112 124 116H236Q298 112 302 26H352V132H8Z', '<path d="M8 26H58M302 26H352" stroke-width="9"/><circle cx="58" cy="26" r="6"/><circle cx="302" cy="26" r="6"/>'],
-  R: ['sul rail', [89, 246], [108, 170, 8], 'M8 184H54L132 202H172V214H130L52 196H36V250H24V196H8ZM142 214H154V250H142Z', ''],
-  B: ['sul box', [269, 238], [304, 164, -6], 'M192 206L208 190H352V236L336 252H192Z', '<path d="M192 206H336L352 190M336 206V252"/>'],
-  M: ['sul manual pad', [172, 333], [286, 284, 6], 'M24 316L46 298H336V324L314 342H24Z', '<path d="M24 316H314L336 298M314 316V342"/>'],
-  F: ['a terra', [150, 398], [306, 386, 10], 'M8 360H352V416H8Z', '<path d="M8 378H352M92 360L74 378M182 360V378M270 360L286 378" stroke-opacity=".45"/>'],
+/* ---------- il tuo park: una striscia per struttura, con attaccati gli adesivi dei trick che ci hai chiuso ---------- */
+const PARK = { // scritta, nome, sagoma, filo bianco sul bordo, e a che altezza passa il bordo (x e y su 260 x 100)
+  V: ['in rampa', 'Rampa', 'M0 92Q138 92 184 40H262V102H0Z', 'M0 92Q138 92 184 40H262', (x) => x > 184 ? 40 : 92 - 52 * (x / 184) ** 2.6],
+  R: ['sul rail', 'Rail', 'M0 42H76L176 66H262V77H221V102H209V77H173L124 65V102H112V62L73 53H47V102H35V53H0Z', 'M0 42H76L176 66H262', (x) => x < 76 ? 42 : x > 176 ? 66 : 42 + (x - 76) * .24],
+  B: ['sul box', 'Box', 'M18 52H262V102H6Z', 'M18 52H262', () => 52],
+  M: ['sul pad', 'Manual pad', 'M10 66H250L262 76V102H0V76Z', 'M10 66H250', () => 66],
+  F: ['a terra', 'A terra', 'M0 78H262V102H0Z', 'M0 78H262', () => 78],
 };
-// dove cade il segno numero i: sempre lo stesso per lo stesso trick
-function segnoP(w, k) {
-  const a = sorte('a' + k), b = sorte('b' + k), g = (sorte('g' + k) - .5) * 1.1; let x, y, d = -.9, l = 7;
-  if (w === 'V' && a > .8) { x = 128 + (a - .8) * 520; y = 121 + b * 6; d = -.3; l = 5; } else if (w === 'V') { const sx = a < .4, t = (a * 2.5) % 1, q = 1 - t, X = q * q * 58 + 2 * q * t * 62 + t * t * 124, Y = q * q * 32 + 2 * q * t * 112 + t * t * 116; x = X - 7 - b * 22 * q; y = Y + 5 + b * 6 * t; if (!sx) x = 360 - x; d = sx ? .5 : -.5; l = 6; }
-  else if (w === 'R') { x = 12 + a * 156; y = 190 + Math.max(0, Math.min(1, (x - 53) / 78)) * 18; d = -1.2; l = 6.5; }
-  else if (w === 'B') { y = 193 + b * 10; x = 212 - (y - 190) + a * 128; l = 4.5; }
-  else if (w === 'M') { y = 301 + b * 12; x = 50 - (y - 298) * 1.2 + a * 276; l = 4.5; }
-  else { x = 16 + a * 328; y = 383 + b * 28; l = 6; }
-  const u = d + g, dx = Math.cos(u) * l, dy = Math.sin(u) * l; return `M${(x - dx).toFixed(1)} ${(y - dy).toFixed(1)}L${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`;
-}
 let parkS = '';
 const delPark = (w) => Object.keys(S.fatti).filter((k) => mondo(k) === w).sort((a, b) => S.fatti[b] - S.fatti[a]);
 function prossimoIn(w) { const l = NODI.filter((n) => mondo(n.ks[0]) === w && !nodoOk(n)).map((n) => n.ks.find((k) => !fatto(k))); return l.filter((k) => !manca(k).length).sort((a, b) => forza(a) - forza(b))[0] || l[0]; }
 function parkH() {
-  const D = Object.fromEntries(Object.keys(PARK).map((w) => [w, delPark(w)])), tot = Object.values(D).flat(), w = PARK[parkS] ? parkS : tot.length ? mondo(tot.sort((a, b) => S.fatti[b] - S.fatti[a])[0]) : 'F', l = D[w], sp = specS.filter(fatto).length;
-  const pezzo = (q) => { const [dove_, [nx, ny], , p, det] = PARK[q], n = D[q].length, segni = (v) => v.map((k) => segnoP(q, k)).join(''); return `<g class="pz ${n ? n > 60 ? 'fitto' : '' : 'vuoto'} ${q === w ? 'su' : ''}" data-a="park" data-k="${q}" role="button" tabindex="0" aria-pressed="${q === w}" aria-label="${n} trick ${dove_}" style="--c:${COL[q]}"><path class="orlo" d="${p}"/><path class="corpo" d="${p}"/><g class="det">${det}</g><path class="segniP" d="${segni(D[q].filter((k) => !badge(k)))}"/><path class="segniP oro" d="${segni(D[q].filter(badge))}"/><text x="${nx}" y="${ny}" text-anchor="middle"><tspan class="nP">${n}</tspan><tspan class="doveP" dx="6">${dove_}</tspan></text></g>`; };
-  const ad = Object.keys(PARK).filter((q) => D[q].length).map((q) => { const [x, y, g] = PARK[q][2], ic = icone(D[q][0]); return `<span class="adP" style="left:${x / 3.6}%;top:${y / 4.24}%;rotate:${g}deg">${th(ic[ic.length > 1 ? 1 : 0], 46)}</span>`; }).join('');
-  const nB = l.filter(badge).length, prova_ = [...S.prova, ...Object.keys(S.vic)].filter((k, i, a) => a.indexOf(k) === i && !fatto(k) && mondo(k) === w).length, duro = [...l].sort((a, b) => forza(b) - forza(a))[0], poi = prossimoIn(w), N = { ...MONDI, F: 'A terra', M: 'Manual pad' }[w];
-  return `<section class="manif park"><span class="nastro">Il tuo park</span><div class="ring"><svg viewBox="0 0 360 424" role="group" aria-label="I tuoi trick, struttura per struttura">${Object.keys(PARK).map(pezzo).join('')}</svg>${ad}</div>
-<p class="legP"><span><i></i>Un segno, un trick chiuso.</span><span><i class="oro"></i>Giallo: con il badge.</span><strong>Tocca una struttura per i dettagli.</strong></p>
-<div class="parkD" aria-live="polite" style="--c:${COL[w]}"><h2 class="st">${N}</h2>${l.length ? `<div class="numP"><span><b class="go">${l.length}</b>${l.length === 1 ? 'chiuso' : 'chiusi'}</span><span><b class="go">${nB}</b>con il badge</span><span><b class="go">${prova_}</b>in prova</span></div><p><strong>Ultimo:</strong> <a href="#t-${l[0]}">${nome(l[0])}</a>, ${quantoFa(S.fatti[l[0]])}</p><p><strong>Il più difficile:</strong> <a href="#t-${duro}">${nome(duro)}</a></p>` : `<p>Qui non hai ancora chiuso niente.${poi ? ` Si parte da <a href="#t-${poi}">${nome(poi).toLowerCase()}</a>.` : ''}</p>`}</div>
-<div class="azioni"><button class="b c" data-a="parkv" data-k="${w}">Vedi tutti</button>${poi ? `<a class="b" href="#t-${poi}">${l.length ? 'Prova il prossimo' : 'Inizia da qui'}</a>` : ''}</div>${sp ? `<a class="spP" href="#speciali">Più ${sp} ${sp === 1 ? 'trick speciale' : 'trick speciali'}, fuori dal park</a>` : ''}</section>`;
+  const sp = specS.filter(fatto).length, QUANTI = 6;
+  const striscia = (w) => {
+    const [dove_, , sagoma, filo, alto] = PARK[w], l = delPark(w), n = l.length, su = parkS === w, visti = l.slice(0, QUANTI), passo = Math.min(41, 216 / Math.max(1, visti.length));
+    const adesivi = visti.map((k, i) => { const ic = icone(k), x = 234 - i * passo, g = Math.round((sorte('g' + k) - .5) * 34); return `<span class="adP" style="left:${(x / 2.6).toFixed(1)}%;top:${(alto(x) - 11).toFixed(1)}%;rotate:${g}deg;z-index:${QUANTI - i}">${th(ic[ic.length > 1 ? 1 : 0], 54)}</span>`; }).join('');
+    return `<button class="strP ${n ? '' : 'zero'} ${su ? 'su' : ''}" data-a="park" data-k="${w}" aria-expanded="${su}" aria-label="${n} trick ${dove_}. ${su ? 'Chiudi' : 'Apri'} i dettagli" style="--c:${COL[w]}"><span class="fondoP"><i class="spra"></i></span><span class="postoP"><svg viewBox="0 0 260 100" preserveAspectRatio="none" aria-hidden="true"><path d="${sagoma}" fill="#161412"/><path d="${filo}" fill="none" stroke="#f7f3ea" stroke-width="3.500" vector-effect="non-scaling-stroke"/></svg>${adesivi}</span><b class="go">${n}</b><strong class="st">${dove_}${n > QUANTI ? `<small>+${n - QUANTI}</small>` : ''}</strong></button>${su ? dettagliP(w, l) : ''}`;
+  };
+  return `<section class="manif park"><span class="nastro">Il tuo park</span><div class="strisceP">${Object.keys(PARK).map(striscia).join('')}</div><p class="legP">${Object.keys(S.fatti).length ? 'Ogni adesivo è un trick che hai chiuso lì. Tocca una striscia per i dettagli.' : 'Chiudi un trick e il suo adesivo si attacca qui.'}${sp ? ` <a href="#speciali">Più ${sp} ${sp === 1 ? 'speciale' : 'speciali'}, fuori dal park.</a>` : ''}</p></section>`;
 }
-document.addEventListener('keydown', (e) => { const p = e.target.closest?.('.pz'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); A.park(p.dataset.k); $(`.pz[data-k="${p.dataset.k}"]`)?.focus(); } });
+function dettagliP(w, l) {
+  const nB = l.filter(badge).length, prova_ = [...S.prova, ...Object.keys(S.vic)].filter((k, i, a) => a.indexOf(k) === i && !fatto(k) && mondo(k) === w).length, duro = [...l].sort((a, b) => forza(b) - forza(a))[0], poi = prossimoIn(w);
+  return `<div class="parkD" style="--c:${COL[w]}">${l.length ? `<div class="numP"><span><b class="go">${l.length}</b>${l.length === 1 ? 'chiuso' : 'chiusi'}</span><span><b class="go">${nB}</b>con il badge</span><span><b class="go">${prova_}</b>in prova</span></div><p><strong>Ultimo:</strong> <a href="#t-${l[0]}">${nome(l[0])}</a>, ${quantoFa(S.fatti[l[0]])}</p><p><strong>Il più difficile:</strong> <a href="#t-${duro}">${nome(duro)}</a></p>` : `<p>Qui non hai ancora chiuso niente.${poi ? ` Si parte da <a href="#t-${poi}">${nome(poi).toLowerCase()}</a>.` : ''}</p>`}<div class="riga" style="margin-top:12px"><button class="b c" data-a="parkv" data-k="${w}">Vedi tutti</button>${poi ? `<a class="b" href="#t-${poi}">${l.length ? 'Prova il prossimo' : 'Inizia da qui'}</a>` : ''}</div></div>`;
+}
 V.home = () => {
   const x = conti(), giu = serve(x.lv), su = serve(x.lv + 1), p = Object.keys(S.vic).filter(vicino).sort((a, b) => S.vic[b] - S.vic[a]).concat([...S.prova].reverse())
     .concat(prossimi(4)).filter((k, i, a) => a.indexOf(k) === i).slice(0, 4), k = p[0], v = S.prove[k]?.[0] || 0;
@@ -1006,7 +998,7 @@ const A = {
   filtro: (k) => { filtro = k; vai(); }, chiudit: () => chiudiScheda(), nodo: (k) => { if (schedaA && sel === +k) return chiudiScheda(); schedaA = true; sel = +k; latoS = Math.max(0, NODI[sel].ks.findIndex((x) => !fatto(x))); vai(); apriScheda(); }, latos: (k) => { latoS = +k; vai(); },
   stadio: (k, d) => { const era = vicino(k) ? 'vicino' : inProva(k) ? 'provo' : ''; delete S.vic[k]; S.prova = S.prova.filter((x) => x !== k); if (era !== d.d) { S.prova.push(k); if (d.d === 'vicino') S.vic[k] = Date.now(); } salva(); vai(); },
   salta: (k) => { schedaA = false; const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
-  park: (k) => { parkS = k; vai(); }, parkv: (k) => { S.linea = k === 'V' ? 'V' : 'S'; filtroV = 'T'; filtro = k === 'V' ? 'T' : k; racV = 'trick'; racF = 'tutti'; salva(); location.hash = 'raccolta'; },
+  park: (k) => { parkS = parkS === k ? '' : k; vai(); $(`.strP[data-k="${k}"]`)?.focus({ preventScroll: true }); }, parkv: (k) => { S.linea = k === 'V' ? 'V' : 'S'; filtroV = 'T'; filtro = k === 'V' ? 'T' : k; racV = 'trick'; racF = 'tutti'; salva(); location.hash = 'raccolta'; },
   menu: () => { if (menuSu) chiudiMenu(); else apriMenu(); },
   spunta: (k) => { if (fatto(k)) riapri(k); else { oggiSkato(k); chiudi(k); if (dove()[0] === 'trick') scrollTo(0, 0); } vai(); },
   riapri: (k) => { riapri(k); vai(); }, indietro: () => { if (passi > 0) history.back(); else location.hash = 'albero'; },
