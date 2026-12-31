@@ -51,4 +51,4 @@ Ogni trick ha un'animazione. Il movimento lo calcola `video/moto.js`, in metri, 
 - **In diretta** (`video/diretta.js`, sorgente in `strumenti/video/diretta.js`): three.js con i modelli e i fondali fatti in Blender.
 - **Filmati** (`video/*.mp4`): gli stessi movimenti girati con Blender Cycles, per i trick base e la rampa. `FILMATI` in `dati.js` dice quali ci sono.
 
-Per rifarli: `tex.py` (superfici), `esporta.py` (modelli), `coda.py` (gira i filmati), `pubblica.py` (li mette nell'app). Nollie e switch sono lo specchio di fakie e regular, quindi nella scena non ci sono scritte.
+Per rifarli: `tex.py` (superfici), `nuovo/esporta_viva.py` e `nuovo/denim.py` (modelli e jeans dell'animazione in diretta), `coda.py` (gira i filmati), `pubblica.py` (li mette nell'app). Nollie e switch sono lo specchio di fakie e regular, quindi nella scena non ci sono scritte.
