@@ -177,3 +177,14 @@ const FINTI = [
 ];
 // Database online. La chiave è pubblica per natura: chi può leggere o scrivere cosa è deciso dalle regole in supabase/.
 const ONLINE = { url: 'https://wdvrttbclnwilgmrqdpn.supabase.co', aperto: true, chiave: 'sb_publishable_5YLGFYquMgTaak3RdduYSw_qmaDpENv' };
+// SPOT: cosa ci si può trovare [nome, mondo dei trick, disegno]. G = si salta
+const OSTACOLI = {
+  box: ['Box', 'B', '<path d="M3 9H21V18H3Z" fill="currentColor"/>'], rail: ['Rail', 'R', '<path d="M2 9H22M6 9V18M18 9V18"/>'], pad: ['Manual pad', 'M', '<path d="M2 18V14H22V18Z" fill="currentColor"/>'],
+  gradini: ['Gradini', 'G', '<path d="M3 5H8V10H13V15H18V20H22"/>'], gap: ['Gap', 'G', '<path d="M2 10H8V20M22 10H16V20M8 6C10 3 14 3 16 6"/>'], bank: ['Bank', 'F', '<path d="M2 19H22L22 7Z"/>'], piano: ['Piano liscio', 'F', '<path d="M2 17H22M7 12H17"/>'],
+};
+// spot inventati, solo per far vedere la pagina a chi non ha una crew
+const SPOT_FINTI = [
+  { id: 'finto1', nome: 'Il muretto', zona: 'Dietro la stazione', note: 'Cera fresca sul box. Meglio dopo le 18, quando chiude il bar.', lat: null, lon: null, ost: [['box', 1], ['gradini', 1], ['piano', 1]], fondo: 1, luce: true, cac: 1 },
+  { id: 'finto2', nome: 'Park nuovo', zona: 'Parco nord', note: '', lat: null, lon: null, ost: [['rail', 1], ['box', 2], ['pad', 1], ['bank', 1]], fondo: 1, luce: false, cac: 0 },
+  { id: 'finto3', nome: 'Scuola media', zona: 'Cortile sul retro', note: 'Solo la domenica.', lat: null, lon: null, ost: [['gradini', 2], ['rail', 3]], fondo: 2, luce: false, cac: 2 },
+];
