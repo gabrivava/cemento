@@ -460,7 +460,8 @@ const riparti = (p) => { const su = sopraIn(p.s, p.i, p.g), gira = ['bs180', 'bi
 /* ---------- il tutorial: filmato di Blender se c'è, sennò l'animazione in diretta con lo stesso movimento ---------- */
 let G = null, giroG = 0; const LEGGIJ = {}, conJs = (u) => LEGGIJ[u] ||= new Promise((ok, no) => { const t = document.createElement('script'); t.src = u; t.onload = ok; t.onerror = () => { LEGGIJ[u] = null; no(new Error('rete')); }; document.head.append(t); });
 // switch e nollie sono lo specchio di regular e fakie
-const filmato = (k) => { const m = k.match(/^([sn])-(.*)$/), b = m ? { s: 'r', n: 'f' }[m[1]] + '-' + m[2] : k; return FILMATI.includes(b) ? [`video/${b}.mp4`, !!m] : null; };
+// lo switch e' il regular allo specchio; il nollie ha filmati suoi (girati allo specchio anche loro)
+const filmato = (k) => { const m = k.match(/^([sn])-(.*)$/), b = m ? { s: 'r', n: 'n' }[m[1]] + '-' + m[2] : k; return FILMATI.includes(b) ? [`video/${b}.mp4`, !!m] : null; };
 function passoTesto(k, n, w) { // che cosa si fa in quel momento
   const p = pz(k), sp = spec[k], g = !sp && GESTI[p.i], nose = p.s === 'n', uscita = GESTI[p.o];
   if (n === 'centro' || sp && n === 'aria') return esc(sp[1]);
@@ -476,8 +477,8 @@ async function tutorial() {
   const b = $('#guarda'); if (!b) { G = null; giroG++; return; } const k = b.dataset.k; if (G && G.k === k) { b.replaceWith(G.b); if (G.v && !G.ferma) G.v.play().catch(() => {}); return; }
   const mio = ++giroG, q = G = { k, b, lento: false, ferma: matchMedia('(prefers-reduced-motion:reduce)').matches, passo: -1 }, sc = $('.schermoG', b), f = filmato(k);
   try {
-    await conJs('video/moto.js?4'); if (mio !== giroG) return; const w = q.w = MOTO.passi(k); $('.passiG', b).innerHTML = w.fasi.map((x, i) => `<button data-a="gpasso" data-k="${i}">${x.n === 'sopra' ? { r: 'Sul rail', b: 'Sul box', M: 'Sul pad' }[w.s] : PASSI[x.n]}</button>`).join(''); segnaPasso(q, 0);
-    const diretta = async () => { await conJs('video/diretta.js?5'); if (mio !== giroG) return; const st = await DIRETTA.mostra(sc, k); if (!st || mio !== giroG) return; q.st = st; st.ferma = q.ferma; st.vel = q.lento ? .4 : 1; };
+    await conJs('video/moto.js?5'); if (mio !== giroG) return; const w = q.w = MOTO.passi(k); $('.passiG', b).innerHTML = w.fasi.map((x, i) => `<button data-a="gpasso" data-k="${i}">${x.n === 'sopra' ? { r: 'Sul rail', b: 'Sul box', M: 'Sul pad' }[w.s] : PASSI[x.n]}</button>`).join(''); segnaPasso(q, 0);
+    const diretta = async () => { await conJs('video/diretta.js?6'); if (mio !== giroG) return; const st = await DIRETTA.mostra(sc, k); if (!st || mio !== giroG) return; q.st = st; st.ferma = q.ferma; st.vel = q.lento ? .4 : 1; };
     if (f) await new Promise((ok, no) => { const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', src: f[0] }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (f[1]) v.style.transform = 'scaleX(-1)'; v.onloadeddata = () => { if (mio !== giroG) return ok(); q.v = v; v.playbackRate = q.lento ? .4 : 1; sc.append(v); if (q.ferma) v.currentTime = w.durata * .45; else v.play().catch(() => {}); ok(); }; v.onerror = no; v.load(); }).catch(diretta); else await diretta();
     if (mio !== giroG) return; $('.ferG', b).hidden = !q.ferma; (function gira() { if (mio !== giroG) return; const t = tempoG(q); let i = w.fasi.length - 1; while (i && w.fasi[i].t > t + .02) i--; if (i !== q.passo) segnaPasso(q, i); requestAnimationFrame(gira); })();
   } catch { if (mio === giroG) { sc.classList.add('vuotoG'); sc.innerHTML = '<span>Per vedere l’animazione serve internet, almeno la prima volta.</span>'; } }
