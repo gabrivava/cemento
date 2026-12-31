@@ -63,6 +63,14 @@ const USCITE = {
   roll: ['Esci dritto', 0], bs180: ['180 out', 2], shove: ['Shove-it out', 3], fshove: ['Frontside shove-it out', 3], kick: ['Kickflip out', 4], heel: ['Heelflip out', 4],
   varial: ['Varial flip out', 5], shove3: ['360 shove-it out', 6], bigspin: ['Bigspin out', 5], hard: ['Hardflip out', 7], tre: ['Tre flip out', 7],
 };
+// NOMI. Se entri girando di 180 (corpo compreso), sull'ostacolo non sei più nella tua posizione: da regular o nollie ci arrivi in switch,
+// da fakie o switch torni nella tua. Frontside e backside si contano dopo il giro. Goofy non c'entra: è solo quale piede tieni davanti.
+const GIRA180 = ['fs180', 'bs180', 'fsflip', 'bsflip', 'fsheel', 'bsheel', 'bigspin', 'bigflip'], SLIDE_ = ['board', 'lip', 'nose', 'tail', 'blunt', 'nb'];
+const eSlide = (g) => !!g && SLIDE_.includes(g.slice(1)) && !MAN[g];
+const gira180 = (i, g) => !!g && GIRA180.includes(i) && !eSlide(g); // negli slide il corpo gira di 90: niente switch
+const sopraIn = (s, i, g) => gira180(i, g) ? { r: 's', n: 's', f: 'r', s: 'r' }[s] : s; // come stai sull'ostacolo
+const inFakie = (g, o) => o === 'bs180' && eSlide(g); // dagli slide si esce "to fakie", non "180 out"
+const pesoCombo = (s, i, g, o) => STANCE[s][1] + (i === 'ollie' ? 0 : ENTRATE[i][1]) + (PESO[g] || MAN[g][1]) + (gira180(i, g) && sopraIn(s, i, g) === 's' ? 1.5 : 0) + (inFakie(g, o) ? 1 : USCITE[o][1]);
 const SPECIALI = [
   ['A terra', { nocomply: ['No comply', 'Il piede davanti scende a terra, quello dietro spazza il tail e la tavola ti torna sotto.'], boneless: ['Boneless', 'Prendi la tavola con la mano, piede davanti a terra, salta e rimettila sotto.'], fastplant: ['Fastplant', 'Stacca con un ollie, prendi la tavola e spingi a terra con il piede dietro.'], handplant: ['Handplant', 'Una mano sul coping, l’altra tiene la tavola: sei in verticale. Prima impara a cadere.'] }],
   ['Old school', { imposs: ['Impossible', 'La tavola si avvolge attorno al piede dietro, in verticale. Il piede davanti si toglie di mezzo.'], casper: ['Casper', 'Tavola capovolta in equilibrio sul tail: un piede sotto, l’altro sopra.'], primo: ['Primo', 'In piedi sulla tavola messa di taglio, sulle ruote. Peso preciso al centro.'], onefoot: ['One foot manual', 'Manual, poi stacchi il piede davanti. Prima tienilo lungo con due piedi.'] }],
@@ -70,7 +78,7 @@ const SPECIALI = [
   ['Rampa', { dropin: ['Drop in', 'Tail sul coping, piede davanti sulle viti. Butta giù il peso tutto insieme: chi esita cade.'], rock: ['Rock to fakie', 'Truck davanti oltre il coping, tavola appoggiata, poi torni giù in fakie sollevandolo.'], axle: ['Axle stall', 'Ti fermi con tutti e due i truck sul coping, poi rientri.'], qblunt: ['Blunt to fakie', 'Ruote dietro sopra il coping, tail contro la rampa. Rientri in fakie con un piccolo ollie.'] }],
 ];
 // nomi che gli skater usano davvero
-const SOPRANNOMI = { 'n-ollie': 'Nollie', 'f-bs180': 'Half cab', 'f-bsflip': 'Half cab flip', 'f-bs360': 'Full cab' };
+const SOPRANNOMI = { 'n-ollie': 'Nollie', 'f-bs180': 'Half cab', 'f-bsflip': 'Half cab flip', 'f-bs360': 'Full cab', 'f-fs180': 'Frontside half cab', 'f-fsflip': 'Frontside half cab flip', 'f-fs360': 'Frontside full cab' };
 
 // ALBERO. Si legge dal basso. Prima i gradini dei trick, poi quelli delle combo.
 // Nei gradini dei trick ogni colonna è un mondo; "x" = un trick solo, "r5050" = grind con i due lati.
@@ -99,7 +107,7 @@ GRADINI.forEach((G, g) => {
     for (let i = 1; i < T.length; i += 2) { const r = (i + 3) / 2, a = ['FB', 'FM', 'FR'][(r - 2) % 3]; coppia(a, r % 2 === 0); [T[i], T[i + 1]].forEach((k, q) => metti(r, 'F', q ? 290 : 100, [k])); }
   } else if (G.c) {
     const L = G.c.split(',').map((q) => { let [i, o, l, u] = q.trim().replace(/ {2}/, ' - ').split(' '); if (l === '-') l = ''; if (!i.includes('-')) i = 'r-' + i; return [i, o, l, u].join('-'); });
-    const peso = (k) => { const [s, i, o, , u] = k.split('-'); return STANCE[s][1] + (i === 'ollie' ? 0 : ENTRATE[i][1]) + (PESO[o] || MAN[o][1]) + USCITE[u][1]; }; L.sort((a, b) => peso(a) - peso(b)); // dalla più facile
+    const peso = (k) => { const [s, i, o, , u] = k.split('-'); return pesoCombo(s, i, o, u); }; L.sort((a, b) => peso(a) - peso(b)); // dalla più facile
     const m = (k) => { const o = k.split('-')[2]; return MAN[o] ? 'M' : o[0].toUpperCase(); };
     for (let r = 1; L.length; r++) {
       const a = L.shift(), j = Math.max(0, L.findIndex((k) => m(k) !== m(a))), b = L.splice(j, 1)[0], sx = (r + (r >> 2)) % 2 === 0;
