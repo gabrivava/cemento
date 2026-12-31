@@ -12,13 +12,15 @@ Sono solo file statici, senza niente da compilare. Per vederla in locale: `pytho
 - `supabase/migrations`: tabelle e permessi del database
 - `sw.js`: uso senza rete. Cambia il numero in `V` a ogni aggiornamento, altrimenti i telefoni tengono la versione vecchia.
 
-I progressi restano sul telefono; con un account si salvano anche online. Video e foto non lasciano mai il telefono.
+I progressi restano sul telefono; con un account si salvano anche online. I video restano sul telefono, tranne quelli che uno sceglie di far vedere alla crew (15 secondi, senza audio, in una cartella chiusa di Supabase).
 
 Collega il progetto con `ONLINE` in `dati.js`: la chiave è quella pubblica, i permessi li decide il database.
 
 ## Profilo finto
 
 Da Account, Entra: nome `cemento`, password `cemento`. Mostra una crew piena, con skater e spot inventati. Vive solo in memoria: non è un account, non salva niente e non apre dati veri. Sta tutto in `entraFinto` (`app.js`) e `FINTO` (`dati.js`).
+
+I filmati in `demo/` sono disegnati apposta: non c'è nessuna persona e nessun diritto altrui.
 
 ## Foto degli spot del profilo finto
 
