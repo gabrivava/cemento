@@ -153,7 +153,6 @@ V v-bigspin-tail
 V v-crook-f
 V v-axle-shove
 V v-nosegrind-b
-V v-shove-axle
 V v-bigspin
 V v-halfcab-smith
 V v-crook-b
@@ -198,7 +197,6 @@ V v-blunt-kick
 V v-360-f
 V v-5050-kick
 V v-nb-shove
-V v-varial-axle
 V v-heel-5050b
 V v-kick-axle-revert
 V v-halfcab-blunt-shove
@@ -208,7 +206,6 @@ V v-cab
 V v-50-kick
 V v-360-b
 V v-kick-50
-V v-shove-axle-kick
 V v-kick-axle-shove
 V v-blunt-heel
 V v-bluntslide-f
@@ -243,7 +240,6 @@ V v-smith-heel
 V v-kick-tailslide
 V v-nb-kick
 V v-kick-smith-revert
-V v-tre-axle
 V v-heel-5050b-kick
 V v-kick-blunt
 V v-bigflip-disaster-revert
@@ -257,7 +253,6 @@ V v-kick-lipslide-shove
 V v-kick-smith-shove
 V v-kick-feeble-kick
 V v-tailslide-bigspin
-V v-tre-axle-revert
 V v-kick-nb
 V v-kick-smith-kick
 V v-nbslide-b
@@ -364,3 +359,7 @@ F n-bigflip
 F n-fs360
 F n-bs360
 F n-ollie
+V v-bigspin-axle
+V v-bigflip-axle
+V v-bigspin-axle-kick
+V v-bigflip-axle-revert
