@@ -167,3 +167,5 @@ const FINTI = [
   { n: 'Dario', c: '#C9C2B4', g: 5, combo: 6, w: 'RB', r: 4, ora: 3, ob: [['punti', 0], ['combo', 2]], t: { legno: 4, graf: 9, col: 0, ruote: 2, truck: 6 }, sk: ['teschio', 'ariete', 'squalo', 'diamante'] },
   { n: 'Zoe', c: '#4FD0E0', pari: true, g: 5, combo: 6, w: 'FRBM', r: 2, ora: 1, ob: [['trick', 1], ['trick', 0]], t: { legno: 0, graf: 2, col: 6, ruote: 1 }, sk: ['gatto'] }, // sempre alla tua altezza
 ];
+// Database online. La chiave è pubblica per natura: chi può leggere o scrivere cosa è deciso dalle regole in supabase/.
+const ONLINE = { url: 'https://wdvrttbclnwilgmrqdpn.supabase.co', aperto: false, chiave: 'sb_publishable_5YLGFYquMgTaak3RdduYSw_qmaDpENv' };
