@@ -73,7 +73,7 @@ def main():
     sce, mov, usc, *K = a; os.makedirs(usc, exist_ok=True); sc, rad, mob = S.costruisci(sce, any(q['mani'] for k in K for q in json.load(open(os.path.join(mov, k + '.json')))['f'])); pos, fov = CAM[sce]; cam = camera(sc, pos); imposta(sc, sp); box = {k: rete(o) for k, o in mob.items()}
     sole = next(o for o in sc.objects if o.name == 'sole'); ds = -(sole.rotation_quaternion @ Vector((0, 0, 1))); tmp = os.path.join(usc, f'_{os.getpid()}'); os.makedirs(tmp, exist_ok=True)
     # fondale largo
-    cen = (0, 1.55, 0) if sce == 'V' else (0, .42, 0); largo = 1.25 if sce == 'F' else 1.5 if sce == 'M' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
+    cen = (-1, .1, 0) if sce == 'V' else (.1, .6, 0) if sce == 'r' else (0, .42, 0); largo = 1.46 if sce == 'F' else 1.5 if sce == 'M' else 1.7 if sce == 'r' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
     if not os.path.exists(fd):
         for o in mob.values(): o.location = (0, -50, 0)
         cam.data.angle = largo; cam.data.dof.aperture_fstop = cam.data.lens / DIAF; cam.data.dof.focus_distance = (B(cen) - cam.location).length; sc.render.resolution_x = sc.render.resolution_y = N; sc.cycles.samples = int(os.environ.get('FONDO', '72')); sc.render.use_border = False; sc.render.filepath = fd + '.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(fd + '.tmp.png', fd); sc.cycles.samples = sp
@@ -95,9 +95,14 @@ def main():
         def cav(j): verso(cam, tgt[j]); R_ = rot(cam); E_ = np.array(tuple(B(CV[j]) - cam.location)) @ R_; k_ = -E_[2] * math.tan(FV[j] / 2); return (E_[0] / k_, E_[1] / k_, R_) if E_[2] < -.05 else (9, 9, R_)
         # esce dall'alto o di lato: per tutto il trick si sceglie la via piu' corta
         pr = [cav(j) for j in range(n)]; serve = lambda a, b: sum(max(0, 1.05 - a_[a]) if b > 0 else max(0, 1.05 + a_[a]) for a_ in pr if max(abs(a_[0]), abs(a_[1])) < 1.05); asse_, verso_ = min(((1, 1), (0, 1), (0, -1)), key=lambda q_: serve(*q_) * (1 if q_[0] else 1.15 if sce == 'V' else 9))
-        if 'slash' in k: # la curva larga: il lato da cui escono le gambe cambia durante il trick
-            VIE = ((1, 1), (0, 1), (0, -1)); C_ = np.array([[max(0, 1.05 - a_[a] * b) ** 2 if max(abs(a_[0]), abs(a_[1])) < 1.05 else 0 for a, b in VIE] for a_ in pr]); T_ = C_[0].copy(); da = []
-            for j in range(1, n): m_ = T_[:, None] + 3 * (1 - np.eye(3)); da.append(m_.argmin(0)); T_ = m_.min(0) + C_[j]
+        if sce == 'V': # in rampa il lato da cui escono le gambe cambia durante il trick, e i piedi restano nel quadro
+            VIE = ((1, 1), (1, -1), (0, 1), (0, -1)); C_ = np.zeros((n, 4))
+            for j in range(n):
+                a_ = pr[j]; q = F[j]; PP = []
+                for x_ in ('fr', 're'): w_ = np.array(tuple(B(Vector(q[x_]['p']) + Quaternion((q[x_]['q'][3], *q[x_]['q'][:3])) @ Vector((0, .04, 0))) - cam.location)) @ a_[2]; k_ = -w_[2] * math.tan(FV[j] / 2); PP.append((w_[0] / k_, w_[1] / k_))
+                for w, (a, b) in enumerate(VIE): m_ = 0 if max(abs(a_[0]), abs(a_[1])) > 1.04 else max(0, 1.05 - a_[a] * b); C_[j, w] = m_ * m_ + 60 * max(0, max((p_[a] + b * m_) * b - .82 for p_ in PP)) ** 2
+            T_ = C_[0].copy(); da = []
+            for j in range(1, n): m_ = T_[:, None] + (1 - np.eye(4)); da.append(m_.argmin(0)); T_ = m_.min(0) + C_[j]
             via = [int(T_.argmin())]
             for q_ in reversed(da): via.append(int(q_[via[-1]]))
             via = via[::-1]
@@ -107,7 +112,19 @@ def main():
                 for w, (a, b) in enumerate(VIE):
                     y_ = np.where(np.array(via) == w, dy, 0); d2 = liscia(np.array([y_[max(0, j - 3):j + 4].max() for j in range(n)])[:, None], 3)[:, 0]
                     for j in range(n): v_ = A_[j][2][:, a] * b * d2[j] * dist[j] * math.tan(FV[j] / 2); tgt[j] -= np.array([v_[0], v_[2], -v_[1]])
-        for giro in range(0 if 'slash' in k else 12):
+            for giro in range(10): # i piedi hanno la precedenza: se restano fuori, l'inquadratura torna verso di loro
+                O_ = np.zeros((n, 2)); R2 = []
+                for j in range(n):
+                    a_ = cav(j); q = F[j]; R2.append(a_[2])
+                    for x_ in ('fr', 're'):
+                        w_ = np.array(tuple(B(Vector(q[x_]['p']) + Quaternion((q[x_]['q'][3], *q[x_]['q'][:3])) @ Vector((0, .04, 0))) - cam.location)) @ a_[2]; k_ = -w_[2] * math.tan(FV[j] / 2)
+                        for c_ in (0, 1):
+                            e_ = w_[c_] / k_; o_ = e_ - math.copysign(.88, e_) if abs(e_) > .9 else 0
+                            if abs(o_) > abs(O_[j, c_]): O_[j, c_] = o_
+                if np.abs(O_).max() < .03: break
+                D_ = liscia(np.array([[max(O_[max(0, j - 3):j + 4, c_], key=abs) for c_ in (0, 1)] for j in range(n)]), 2)
+                for j in range(n): v_ = (R2[j][:, 0] * D_[j, 0] + R2[j][:, 1] * D_[j, 1]) * dist[j] * math.tan(FV[j] / 2); tgt[j] += np.array([v_[0], v_[2], -v_[1]])
+        for giro in range(0 if sce == 'V' else 12):
             dy = np.zeros(n); Rq = []
             for j in range(n): a_ = cav(j); Rq.append(a_[2][:, asse_]); dy[j] = 0 if max(abs(a_[0]), abs(a_[1])) > 1.04 else max(0, 1.05 - a_[asse_] * verso_)
             if dy.max() < .005: break
