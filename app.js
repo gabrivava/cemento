@@ -89,11 +89,14 @@ async function collega() {
 
 /* ---------- trick ---------- */
 const spec = Object.fromEntries(SPECIALI.flatMap(([f, o]) => Object.entries(o).map(([k, v]) => ['sp-' + k, [...v, f]])));
-const pz = (k) => { const [s, i, g = '', l = '', o = ''] = k.split('-'); return { s, i, g, l, o }; };
+const specS = Object.keys(spec); for (const k in RAMPA) spec[k] = [RAMPA[k][0], RAMPA[k][2], 'Rampa']; // la rampa ha nomi suoi, come gli speciali
+const soloSp = (k) => spec[k] && !RAMPA[k], inRampa = (F = Object.keys(S.fatti)) => F.some((k) => RAMPA[k]);
+const pz = (k) => { if (k.startsWith('v-')) return { s: 'v', i: k, g: '', l: '', o: '' }; const [s, i, g = '', l = '', o = ''] = k.split('-'); return { s, i, g, l, o }; };
 const grd = (g) => GRIND[g.slice(1)] || MAN[g];
-const mondo = (k) => { if (k.startsWith('sp-')) return 'S'; const { g } = pz(k); return !g ? 'F' : MAN[g] ? 'M' : g[0] === 'r' ? 'R' : 'B'; };
+const gDi = (k) => RAMPA[k] ? RAMPA[k][6] || '' : pz(k).g.slice(1); // con che cosa struscia
+const mondo = (k) => { if (RAMPA[k]) return 'V'; if (k.startsWith('sp-')) return 'S'; const { g } = pz(k); return !g ? 'F' : MAN[g] ? 'M' : g[0] === 'r' ? 'R' : 'B'; };
 function valida(k) {
-  if (typeof k !== 'string') return false; if (k.startsWith('sp-')) return !!Object.hasOwn(spec, k);
+  if (typeof k !== 'string') return false; if (k.startsWith('sp-') || k.startsWith('v-')) return !!Object.hasOwn(spec, k);
   const p = k.split('-'), h = Object.hasOwn; if (!h(STANCE, p[0]) || !h(ENTRATE, p[1] || '')) return false; if (p.length === 2) return true;
   const man = h(MAN, p[2]); return p.length === 5 && h(USCITE, p[4]) && (man ? p[3] === '' : /^[rb]/.test(p[2]) && h(GRIND, p[2].slice(1)) && (p[3] === 'f' || p[3] === 'b'));
 }
@@ -106,10 +109,10 @@ function nome(k) {
   if (g) n.push(lato + grd(g)[0]);
   return cap(n.join(' ').toLowerCase() + fuori);
 }
-const icone = (k) => { if (spec[k]) return [k.slice(3)]; const { i, g, o } = pz(k); return !g ? [i] : i === 'ollie' && o === 'roll' ? [g] : [i, g, o]; };
-const combo = (k) => { const { i, g, o } = pz(k); return !!g && (i !== 'ollie' || o !== 'roll'); };
+const icone = (k) => { if (RAMPA[k]) return RAMPA[k][3]; if (spec[k]) return [k.slice(3)]; const { i, g, o } = pz(k); return !g ? [i] : i === 'ollie' && o === 'roll' ? [g] : [i, g, o]; };
+const combo = (k) => { if (spec[k]) return !!RAMPA[k]?.[5]; const { i, g, o } = pz(k); return !!g && (i !== 'ollie' || o !== 'roll'); };
 function forza(k) {
-  if (spec[k]) return 5; if (PRECISI[k]) return PRECISI[k]; const { s, i, g, o } = pz(k);
+  if (RAMPA[k]) return RAMPA[k][1]; if (spec[k]) return 5; if (PRECISI[k]) return PRECISI[k]; const { s, i, g, o } = pz(k);
   return g ? pesoCombo(s, i, g, o) : STANCE[s][1] + ENTRATE[i][1];
 }
 const punti = (k) => { const f = forza(k); return Math.round(f * f * 1.6 + 10); };
@@ -123,6 +126,7 @@ NODI.forEach((n) => { n.t ||= nome(n.ks[0]); });
 // pezzi che servono per una combo
 function manca(k, F = Object.keys(S.fatti)) {
   const { i, g, o } = pz(k), out = [];
+  if (RAMPA[k]) { const h = new Set(F), pp = F.map(pz); return RAMPA[k][4].filter((p) => !h.has(p) && !(!RAMPA[p] && pp.some((q) => q.i === pz(p).i && (q.s === pz(p).s || pz(p).s === 'r') || q.o === pz(p).i))).map(nome); }
   if (!combo(k)) return out;
   const v = (kk, t) => { if (!F.some((x) => { const p = pz(x); return kk(p); })) out.push(t); };
   if (i !== 'ollie') v((p) => p.i === i || p.o === i, ENTRATE[i][0]);
@@ -131,11 +135,12 @@ function manca(k, F = Object.keys(S.fatti)) {
   return out;
 }
 function conti() {
-  const x = { tot: 0, combo: 0, pt: 0, st: { r: 0, f: 0, n: 0, s: 0 }, w: { F: 0, R: 0, B: 0, M: 0, S: 0 }, alba: 0, fonda: 0, notte: 0, sett: S.sett?.vinte || 0, vinte: S.vinte, giocate: S.giocate, cadute: 0, best: null, ha: fatto };
+  const x = { tot: 0, combo: 0, pt: 0, st: { r: 0, f: 0, n: 0, s: 0 }, w: { F: 0, R: 0, B: 0, M: 0, V: 0, S: 0 }, alba: 0, fonda: 0, notte: 0, sett: S.sett?.vinte || 0, vinte: S.vinte, giocate: S.giocate, cadute: 0, best: null, ha: fatto };
   const g = new Set(), u = new Set(), dd = new Set(), cd = {};
   for (const k in S.fatti) {
     const t = S.fatti[k], h = new Date(t).getHours(), p = pz(k); x.tot++; x.pt += punti(k); x.w[mondo(k)]++; dd.add(giorno(t));
     if (h < 5) x.fonda++; else if (h < 8) x.alba++; if (h >= 21 || h < 5) x.notte++;
+    if (RAMPA[k]) { if (GRIND[gDi(k)]) g.add(gDi(k)); if (combo(k)) { x.combo++; cd[giorno(t)] = (cd[giorno(t)] || 0) + 1; if (!x.best || punti(k) > punti(x.best)) x.best = k; } }
     if (spec[k]) continue; x.st[p.s]++;
     if (p.g && GRIND[p.g.slice(1)]) g.add(p.g.slice(1));
     if (combo(k)) { x.combo++; if (p.o !== 'roll') u.add(p.o); cd[giorno(t)] = (cd[giorno(t)] || 0) + 1; if (!x.best || punti(k) > punti(x.best)) x.best = k; }
@@ -150,11 +155,11 @@ const GIRI = GIRA180.slice(0, 6), NELL_ALBERO = new Set(NODI.filter((n) => n.com
 // combinazioni che nessuno fa davvero: non si propongono (chi vuole se le costruisce)
 const sensata = (i, g, o, l) => !['fs360', 'bs360'].includes(i) && !(GIRI.includes(i) && l && l !== i[0]) && !(GIRI.includes(i) && !['5050', '50', 'ng', 'manual', 'nmanual'].includes(MAN[g] ? g : g.slice(1))) && !(['bigspin', 'bigflip'].includes(i) && !(MAN[g] || g.slice(1) === 'board')) && !(i === 'fshove' && o === 'shove') && !(i === 'shove' && o === 'fshove');
 function quelloCheSai(F = Object.keys(S.fatti)) { // pezzi già chiusi, anche dentro una combo
-  const t = {}, g = new Set(), semplici = [], comb = [];
-  for (const k of F) { if (spec[k]) continue; const p = pz(k), f = forza(k); (t[p.s] ||= new Set()).add(p.i); if (p.g) { g.add(p.g + '-' + p.l); g.add(p.s + '-' + p.g + '-' + p.l); if (p.o !== 'roll') (t.r ||= new Set()).add(p.o); (t[p.s] ||= new Set()).add('ollie'); } (combo(k) ? comb : semplici).push(f); }
+  const t = {}, g = new Set(), semplici = [], comb = [], ram = [];
+  for (const k of F) { if (RAMPA[k]) ram.push(RAMPA[k][1]); if (spec[k]) continue; const p = pz(k), f = forza(k); (t[p.s] ||= new Set()).add(p.i); if (p.g) { g.add(p.g + '-' + p.l); g.add(p.s + '-' + p.g + '-' + p.l); if (p.o !== 'roll') (t.r ||= new Set()).add(p.o); (t[p.s] ||= new Set()).add('ollie'); } (combo(k) ? comb : semplici).push(f); }
   if (t.r?.has('fs180')) t.r.add('bs180out'); if (t.r?.has('bs180')) t.r.add('bs180out');
   const media = (a, base) => { const v = [...a].sort((x, y) => y - x).slice(0, 3); while (v.length < 3) v.push(base); return (v[0] + v[1] + v[2]) / 3; };
-  const solo = media(semplici, 1); return { t, g, solo, mano: Math.max(4, Math.min(solo, 5 + comb.length / 2), media(comb, 4)), n: F.length };
+  const solo = media(semplici, 1); return { rampa: media(ram, 1), t, g, solo, mano: Math.max(4, Math.min(solo, 5 + comb.length / 2), media(comb, 4)), n: F.length };
 }
 // tutte le combo fatte con pezzi che sai e non troppo sopra la tua mano: { k, f }
 let ricordo = {};
@@ -178,10 +183,12 @@ function scegli(l, n, seme) { // le migliori, tutte diverse tra loro
   while (out.length < n && v.length) { let b = 0, bv = -9; v.forEach((c, i) => { const x = c.r - out.reduce((a, q) => a + (q.p.g === c.p.g ? .5 : 0) + (q.p.i === c.p.i ? .25 : 0) + (q.p.o === c.p.o ? .25 : 0), 0); if (x > bv) { bv = x; b = i; } }); out.push(v.splice(b, 1)[0]); } return out.map((c) => c.k);
 }
 // è adatto a te adesso? vale per trick singoli e combo
-const adatto = (k, F) => { const q = F ? quelloCheSai(F) : pozzo(); return combo(k) ? !manca(k, F).length && forza(k) <= q.mano + 3 : forza(k) <= Math.max(3, q.solo + 2); };
+const adatto = (k, F) => { const q = F ? quelloCheSai(F) : pozzo(); if (RAMPA[k]) return !manca(k, F).length && RAMPA[k][1] <= Math.max(2.5, q.rampa + 1.8); return combo(k) ? !manca(k, F).length && forza(k) <= q.mano + 3 : forza(k) <= Math.max(3, q.solo + 2); };
 function prossimi(n) {
   const out = [], q = pozzo(), add = (k) => { if (out.length < n && k && !fatto(k) && !out.includes(k)) out.push(k); };
-  for (const m of NODI) if (!nodoOk(m) && (!m.combo || !manca(m.ks[0]).length && forza(m.ks[0]) <= q.mano + 3)) add(m.ks[0]);
+  const V_ = inRampa() ? NODI.filter((m) => m.v && !nodoOk(m) && adatto(m.ks[0])).map((m) => m.ks[0]) : []; let giri = 0; const ogni = q.n && Object.keys(S.fatti).filter((k) => RAMPA[k]).length * 2 > q.n ? 2 : 3; // chi va anche in rampa trova un trick di rampa ogni tanto
+  for (const m of NODI) if (!m.v && !nodoOk(m) && (!m.combo || !manca(m.ks[0]).length && forza(m.ks[0]) <= q.mano + 3)) { if (++giri % ogni === 0 && V_.length) add(V_.shift()); add(m.ks[0]); }
+  V_.forEach(add);
   for (const m of NODI) if (nodoOk(m)) m.ks.forEach(add);
   if (out.length < n) scegli(q.c.filter((c) => !fatto(c.k)), n, giorno(Date.now())).forEach(add);
   return out;
@@ -191,7 +198,7 @@ function aCaso() { // combo fatta con pezzi che sai già, alla tua altezza. null
 }
 // cosa imparare per aprire più combo nuove
 function apre() {
-  const q = pozzo(), F = Object.keys(S.fatti), ho = new Set(q.c.map((c) => c.k)), v = NODI.filter((m) => !m.combo && !nodoOk(m) && forza(m.ks[0]) <= Math.max(3, q.solo + 1.5)).slice(0, 14);
+  const q = pozzo(), F = Object.keys(S.fatti), ho = new Set(q.c.map((c) => c.k)), v = NODI.filter((m) => !m.v && !m.combo && !nodoOk(m) && forza(m.ks[0]) <= Math.max(3, q.solo + 1.5)).slice(0, 14);
   return v.map((m) => ({ k: m.ks[0], n: pozzo([...F, m.ks[0]]).c.filter((c) => !ho.has(c.k)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
 }
 
@@ -208,7 +215,7 @@ function chiudi(k, zitto) {
 }
 function riapri(k) { if (S.ses) S.ses.n = S.ses.n.filter((x) => x !== k); delete S.fatti[k]; if (S.prove[k]) S.prove[k][0] = 0; salva(); }
 function segna(k, giu) { // una prova: chiusa o caduta
-  if (!giu) { const g = pz(k).g.slice(1), u = S.usi; u.tot = (u.tot || 0) + 1; for (const z in ZONE) if (ZONE[z][0].includes(g)) u[z] = (u[z] || 0) + 1; }
+  if (!giu) { const g = gDi(k), u = S.usi; u.tot = (u.tot || 0) + 1; for (const z in ZONE) if (ZONE[z][0].includes(g)) u[z] = (u[z] || 0) + 1; }
   const v = oggiSkato(k); v[giu]++; if (!fatto(k) && !S.prova.includes(k)) S.prova.push(k);
   if (S.ses) (S.ses.l[k] ||= [0, 0])[giu]++; return v;
 }
@@ -236,7 +243,7 @@ const th = (k, z, c = '') => { const i = Math.max(0, ICONE.indexOf(k)); return `
 const sk = (k, z, c = '') => { const i = FOGLIO.indexOf(k); return `<span class="sk ${c}" style="--z:${z}px;--x:${i % 6};--y:${Math.floor(i / 6)}" aria-hidden="true"></span>`; };
 const tri = (k, z) => `<span class="tri">${icone(k).map((i, n) => `<span style="margin-left:${n ? -z * .1 : 0}px">${th(i, z)}</span>`).join('')}</span>`;
 const sv = (p, z = 22, w = 3) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const SW = { F: '<circle cx="12" cy="12" r="7"/>', R: '<path d="M2 9H22M6 9V18M18 9V18"/>', B: '<path d="M3 8H21V17H3Z" fill="currentColor"/>', M: '<path d="M3 15L20 6"/><circle cx="7" cy="17.500" r="2.200" fill="currentColor"/><circle cx="17" cy="12" r="2.200" fill="currentColor"/>', S: '<path d="M12 3L20 12L12 21L4 12Z"/>' };
+const SW = { V: '<path d="M3 4V19H21M3 9C8 9 14 13 15 19"/>', L: '<path d="M3 19H21V7"/><circle cx="20" cy="6" r="2.500" fill="currentColor"/>', G: '<path d="M3 8H21M7 8V17M17 8V17"/>', A: '<path d="M4 13L12 5L20 13M4 20L12 12L20 20"/>', P: '<path d="M12 21V11M7 12V7M12 11V4M17 12V7M7 12C7 17 17 17 17 12"/>', F: '<circle cx="12" cy="12" r="7"/>', R: '<path d="M2 9H22M6 9V18M18 9V18"/>', B: '<path d="M3 8H21V17H3Z" fill="currentColor"/>', M: '<path d="M3 15L20 6"/><circle cx="7" cy="17.500" r="2.200" fill="currentColor"/><circle cx="17" cy="12" r="2.200" fill="currentColor"/>', S: '<path d="M12 3L20 12L12 21L4 12Z"/>' };
 const MIRA = '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3" fill="currentColor"/>', GIRO = '<path d="M19.500 12A7.500 7.500 0 1 1 17 6.400M17.500 2.500V7H13"/>';
 const CAM = '<rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 11L22 7V17L15 13Z"/>';
 const SPUNTA = '<path d="M5 13L10 18L19 7"/>', SX = '<path d="M15 5L8 12L15 19"/>', DX = '<path d="M9 5L16 12L9 19"/>';
@@ -254,7 +261,7 @@ const MT = 0.12062256809338522; // quanto sporge ai lati della tavola
 const RAP = 3.7782101167315174; // proporzioni della tavola
 const SLIDE = ['nose', 'centro', 'tail'], ASSI = ['davanti', 'dietro'];
 function usura() {
-  const u = {}, F = Object.keys(S.fatti).filter((k) => S.fatti[k] >= S.nata), g = F.map((k) => pz(k).g.slice(1)), piu = Math.max(0, conti().lv - S.lvn) / 4; // slice: senza la lettera di rail o box
+  const u = {}, F = Object.keys(S.fatti).filter((k) => S.fatti[k] >= S.nata), g = F.map(gDi), piu = Math.max(0, conti().lv - S.lvn) / 4; // slice: senza la lettera di rail o box
   for (const z in ZONE) { const n = g.filter((q) => ZONE[z][0].includes(q)).length + (S.usi[z] || 0) / 4; u[z] = n ? ZONE[z][1].filter((q) => n + piu >= q).length : 0; }
   const n = F.length + (S.usi.tot || 0) / 4; u.ruote = G_RUOTE.filter((q) => n >= q).length; return u;
 }
@@ -327,7 +334,7 @@ const tavola = (w, viva, t = attuale) => {
 const NAV = [['home', 'Home', '<path d="M4 11L12 4L20 11V20H4Z"/>'], ['albero', 'Trick', '<path d="M6 21V15C6 10 18 14 18 8V3M18 21V15C18 10 6 14 6 8V3"/>'], ['combo', 'Combo', '<path d="M12 5V19M5 12H19"/>'], ['sfide', 'Sfide', '<path d="M7 4H17V10A5 5 0 0 1 7 10ZM12 15V20M8 20H16M7 6H3C3 10 5 11 7 11M17 6H21C21 10 19 11 17 11"/>'], ['spot', 'Spot', '<path d="M12 22C8 17 5 13.500 5 9.500A7 7 0 0 1 19 9.500C19 13.500 16 17 12 22Z"/><circle cx="12" cy="9.500" r="2.500"/>'], ['crew', 'Crew', '<circle cx="9" cy="8" r="3.500"/><path d="M2 20C2 15 5 13.500 9 13.500S16 15 16 20M15.500 4.800A3.500 3.500 0 0 1 15.500 11.200M18 14C20.500 15 22 17 22 20"/>'], ['tavola', 'Tavola', '<rect x="7" y="2" width="10" height="20" rx="5"/><path d="M10.500 7H13.500M10.500 17H13.500"/>']];
 
 /* ---------- schermate ---------- */
-let latoS = 0, scelto = -1, filtro = 'T', sel = null, cerca = '', mostra = 'mano';
+let filtroV = 'T', latoS = 0, scelto = -1, filtro = 'T', sel = null, cerca = '', mostra = 'mano';
 const V = {};
 V.inizio = () => ({ c: 'grip', senza: true, h: `<div style="display:flex;justify-content:center;margin-top:3vh">${sk('cuore', 190)}</div><h1 class="go" style="font-size:78px;text-align:center">Cemento</h1><p style="text-align:center;font-size:18px;margin:8px 0 26px">Chiudi trick, sali di livello, riempi la tavola di sticker.</p>
 <form id="via"><label for="nome" style="font-weight:700">Come ti chiami?</label><input class="campo" id="nome" name="nome" maxlength="20" autocomplete="nickname" style="margin:6px 0 20px"><fieldset style="border:0;padding:0;margin:0 0 22px"><legend style="font-weight:700;padding:0 0 6px">Quale piede sta davanti?</legend><div class="riga"><button type="button" class="b ${S.goofy ? 'o' : 'c'}" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Sinistro, regular</button><button type="button" class="b ${S.goofy ? 'c' : 'o'}" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Destro, goofy</button></div></fieldset><button class="b c" style="width:100%;background:#F2762B;border-color:#F2762B">Inizia</button></form>${SITO ? '<a class="lk" href="#accesso" style="display:flex;justify-content:center">Ho già un account</a>' : ''}` });
@@ -335,19 +342,19 @@ V.home = () => {
   const x = conti(), giu = serve(x.lv), su = serve(x.lv + 1), p = Object.keys(S.vic).filter(vicino).sort((a, b) => S.vic[b] - S.vic[a]).concat([...S.prova].reverse())
     .concat(prossimi(4)).filter((k, i, a) => a.indexOf(k) === i).slice(0, 4), k = p[0], v = S.prove[k]?.[0] || 0;
   return { c: 'casa', h: `<div class="appesa">${tavola(182)}</div><a href="#tavola" aria-label="Apri la tavola" style="position:absolute;right:0;top:80px;width:190px;height:460px"></a><a href="#profilo" aria-label="Profilo" style="position:absolute;right:16px;top:calc(var(--su) + 14px);width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;text-decoration:none">${esc((S.nome || 'C')[0].toUpperCase())}</a>
-<div style="width:176px;min-height:392px;position:relative"><h1 class="st" style="font-size:30px;color:#fff">Livello</h1><div class="go liv">${x.lv}</div><div style="width:144px;margin-top:20px"><strong style="font-size:15px">Mancano ${su - x.pt} punti</strong><div style="margin-top:6px">${barra((x.pt - giu) / (su - giu) * 100)}</div></div>
-<div class="go" style="font-size:46px;margin-top:14px">${x.tot}</div><strong style="font-size:15px">trick chiusi</strong><div style="margin-top:4px">${'FRBM'.split('').map((w) => `<div class="riga" style="gap:7px;height:28px"><span class="${w}" style="display:flex;color:#fff;border-radius:4px;padding:3px">${sv(SW[w], 18)}</span><strong>${x.w[w]}</strong> ${MONDI[w]}</div>`).join('')}</div></div>
+<div style="width:176px;min-height:410px;position:relative"><h1 class="st" style="font-size:30px;color:#fff">Livello</h1><div class="go liv">${x.lv}</div><div style="width:144px;margin-top:20px"><strong style="font-size:15px">Mancano ${su - x.pt} punti</strong><div style="margin-top:6px">${barra((x.pt - giu) / (su - giu) * 100)}</div></div>
+<div class="go" style="font-size:46px;margin-top:14px">${x.tot}</div><strong style="font-size:15px">trick chiusi</strong><div style="margin-top:4px">${'FRBMV'.split('').map((w) => `<div class="riga" style="gap:7px;height:27px"><span class="${w}" style="display:flex;color:#fff;border-radius:4px;padding:3px">${sv(SW[w], 18)}</span><strong>${x.w[w]}</strong> ${MONDI[w]}</div>`).join('')}</div></div>
 <a class="b" href="#sessione" style="position:relative;margin-bottom:10px;background:#F2762B;border-color:#F2762B;color:#161412;font-size:18px">${S.ses ? 'Torna alla sessione' : 'Sto skatando'}</a><section class="card" style="position:relative;box-shadow:0 8px 24px rgba(0,0,0,.25)"><div class="riga tra">${et(k)}<span style="font-size:14px">${vicino(k) ? 'Ci sei vicino' : S.prova.includes(k) ? 'Lo stai provando' : 'Il prossimo per te'}</span></div><div class="riga" style="margin-top:8px">${tri(k, icone(k).length > 1 ? 50 : 64)}<h2 class="st" style="font-size:${icone(k).length > 1 ? 23 : 32}px;flex:1">${nome(k)}</h2></div><div class="riga tra" style="margin-top:8px"><span>${v ? `Chiuso ${v} ${v === 1 ? 'volta' : 'volte'} su 5` : `+${punti(k)} punti`}</span><a class="b p" href="#t-${k}">${v ? 'Riprova' : 'Impara'}</a></div></section>
 <a class="card riga tra" href="#raccolta" style="position:relative;margin-top:12px;text-decoration:none"><span><strong class="st">Raccolta</strong><br>${(() => { const b = Object.keys(S.fatti).filter(badge).length, m = x.tot - b; return `${b} badge${m ? `, ${m} ${m === 1 ? 'aspetta' : 'aspettano'} il video` : ''}`; })()}</span>${sv(DX)}</a>${invitoSpot()}${invitoCrew()}<section class="card ideas" style="position:relative;margin-top:12px"><h2 class="st" style="margin-bottom:6px">Poi prova questi</h2>${p.slice(1).map((q) => `<a href="#t-${q}">${th(icone(q)[icone(q).length > 1 ? 1 : 0], 46)}<span style="flex:1"><strong>${nome(q)}</strong><br><span style="font-size:14px;color:var(--gy)">${mondo(q) === 'S' ? 'Speciale' : MONDI[mondo(q)]}, difficoltà ${diff(q)} su 10</span></span>${sv(DX, 20)}</a>`).join('')}</section>` };
 };
-const CH_ = { F: '#F2762B', R: '#6C97FF', B: '#FF5273', M: '#35BE9B' };
-const CF = { F: '#C4450C', R: '#2450E0', B: '#B8173F', M: '#0B6E5F' };
-const filtri = (scuro, id) => `<div class="filtri" role="group" aria-label="Mostra">${[['T', 'Tutti'], ...Object.entries(MONDI)].map(([w, t]) => `<button data-a="${id}" data-k="${w}" aria-pressed="${filtro === w}" style="--c:${w === 'T' ? (scuro ? '#fff' : '#161412') : (scuro ? CH_ : CF)[w]};${scuro ? '--on:#161412;--sf:#1c1b1d' : '--sf:#fff'}">${w === 'T' ? '' : sv(SW[w], 16)}${t}</button>`).join('')}</div>`;
+const CH_ = { F: '#F2762B', R: '#6C97FF', B: '#FF5273', M: '#35BE9B', V: '#B98CFF', L: '#F2BD2C', G: '#5CC8F2', A: '#B98CFF', P: '#FF7DB4' };
+const CF = { F: '#C4450C', R: '#2450E0', B: '#B8173F', M: '#0B6E5F', V: '#6A3FB5' };
+const filtri = (scuro, id, voci = MONDI, su = filtro) => `<div class="filtri ${voci === MONDI ? 'sei' : ''}" role="group" aria-label="Mostra">${[['T', 'Tutti'], ...Object.entries(voci)].map(([w, t]) => `<button data-a="${id}" data-k="${w}" aria-pressed="${su === w}" style="--c:${w === 'T' ? (scuro ? '#fff' : '#161412') : (scuro ? CH_ : CF)[w]};${scuro ? '--on:#161412;--sf:#1c1b1d' : '--sf:#fff'}">${w === 'T' ? '' : sv(SW[w], 16)}${t}</button>`).join('')}</div>`;
 const PIEDE = 118; // spazio del cartello sotto ogni gradino
 const altoG = (G) => (G.righe + 1) * RH + PIEDE - 40;
 const yG = (G, r) => altoG(G) - PIEDE - r * RH + 60;
 function percorso(G, w, a, b, fx) { // ramo dentro un gradino, da riga a a riga b
-  const e = (t) => t * t * (3 - 2 * t), X = G.X[w], fine = X.length - 1, sp = { F: -13, R: -4.5, B: 4.5, M: 13 }[w], n = Math.max(2, Math.round((b - a) * 12)); let d = '';
+  const e = (t) => t * t * (3 - 2 * t), X = G.X[w], fine = X.length - 1, sp = { F: -13, R: -4.5, B: 4.5, M: 13, G: -13, A: -4.5, L: 4.5, P: 13 }[w], n = Math.max(2, Math.round((b - a) * 12)); let d = '';
   for (let i = 0; i <= n; i++) { const r = a + (b - a) * i / n, q = Math.max(0, Math.min(fine - .001, r)), j = Math.floor(q), f = e(q - j), nodo = (X[j] === 195 ? 1 - f : 0) + (X[j + 1] === 195 ? f : 0); d += (i ? 'L' : 'M') + ((X[j] + (X[j + 1] - X[j]) * f + sp * nodo) * fx).toFixed(1) + ' ' + yG(G, r).toFixed(1); }
   return d;
 }
@@ -358,43 +365,44 @@ function dipinto(g, w) { // fin dove arriva la vernice
 const contaG = (g) => { const a = NODI.filter((n) => n.g === g); return [a.filter(nodoOk).length, a.length]; };
 const primo = () => { const k = prossimi(1)[0], i = nodoDi(k); return i < 0 ? 0 : i; };
 V.albero = () => {
-  const L = Math.min(480, document.documentElement.clientWidth), fx = L / 390; if (sel === null) sel = primo();
+  const L = Math.min(480, document.documentElement.clientWidth), fx = L / 390; if (sel === null) sel = primo(); const vv = !!NODI[sel].v, FI = vv ? filtroV : filtro;
   const pros = prossimi(1)[0], n = NODI[sel];
   const pezzi = GRADINI.map((G, g) => {
-    const h = altoG(G), top = G.righe + 1, [fa, tot] = contaG(g), op = (w) => filtro === 'T' || filtro === w ? 1 : .14;
-    const gesso = 'MBRF'.split('').map((w) => `<path d="${percorso(G, w, -.75, top + .3, fx)}" stroke="${CH_[w]}" stroke-width="8" opacity="${op(w) * .75}"/>`).join('');
-    const vern = 'MBRF'.split('').map((w) => { const q = dipinto(g, w); if (!q) return ''; const d = percorso(G, w, -.75, q + (q === top ? .3 : .02), fx); return [d, w, q]; }).filter(Boolean);
+    if (!!G.v !== vv) return ''; const RR = vv ? 'PLAG' : 'MBRF';
+    const h = altoG(G), top = G.righe + 1, [fa, tot] = contaG(g), op = (w) => FI === 'T' || FI === w ? 1 : .14;
+    const gesso = [...RR].map((w) => `<path d="${percorso(G, w, -.75, top + .3, fx)}" stroke="${CH_[w]}" stroke-width="8" opacity="${op(w) * .75}"/>`).join('');
+    const vern = [...RR].map((w) => { const q = dipinto(g, w); if (!q) return ''; const d = percorso(G, w, -.75, q + (q === top ? .3 : .02), fx); return [d, w, q]; }).filter(Boolean);
     const colate = (w, q) => { let o = ''; for (let i = 1; i < q; i += 2) { const p = percorso(G, w, i + .35, i + .4, fx).match(/M([\d.-]+) ([\d.-]+)/), l = 24 + (i * 37 + g * 13 + w.charCodeAt(0)) % 46; o += `M${p[1]} ${p[2]}v${l}`; } return o; };
     const nodi = NODI.map((q, i) => q.g !== g ? '' : nodoH(q, i, L, fx, pros)).join('');
     return `<section class="grad" id="g${g + 1}" style="height:${h}px;contain-intrinsic-height:${h}px"><svg class="polv" width="${L}" height="${h}" aria-hidden="true"><g fill="none" stroke-linecap="round">${gesso}${vern.map(([d, w]) => `${[[34, .45], [26, .7], [19, 1]].map(([z, o]) => `<path d="${d}" stroke="${CH_[w]}" stroke-width="${z}" opacity="${op(w) * o}"/>`).join('')}`).join('')}</g></svg><svg class="spra" width="${L}" height="${h}" aria-hidden="true"><g fill="none" stroke-linejoin="round">${vern.map(([d, w, q]) => `<g opacity="${op(w)}"><path d="${d}" stroke="#161517" stroke-width="19"/><path d="${d}" stroke="${PV[w]}" stroke-width="12"/><path d="${colate(w, q)}" stroke="${PV[w]}" stroke-width="3" stroke-linecap="round"/></g>`).join('')}</g></svg><div class="targa" style="bottom:14px"><h2 class="go" style="font-size:${G.n.length > 12 ? 36 : 44}px">${G.n}</h2><div style="font-size:14px;font-weight:600">${G.d}: ${fa} su ${tot}</div></div>${nodi}</section>`;
   }).reverse().join('');
-  const mn = n.combo ? manca(n.ks[0]) : [], kk = n.ks[0];
-  const due = n.ks.length === 2; if (!due) latoS = 0; const ks_ = n.ks[latoS], lati = `${due ? `<div class="due">${n.ks.map((k, a) => `<button class="scel" data-a="latos" data-k="${a}" aria-pressed="${latoS === a}">${dg('g', 'fb'[a], 54)}<span><strong>${a ? 'Backside' : 'Frontside'}</strong><br>${badge(k) ? 'Badge preso' : fatto(k) ? 'Chiuso' : vicino(k) ? 'Ci sei vicino' : inProva(k) ? 'Lo provi' : a ? 'ostacolo dietro' : 'ostacolo davanti'}</span></button>`).join('')}</div>` : ''}${!fatto(ks_) ? stadiH(ks_) : `<div class="riga tra" style="margin-top:10px"><strong class="riga" style="gap:6px">${sv(SPUNTA, 18, 4)}${badge(ks_) ? 'Chiuso, badge preso' : 'Chiuso'}</strong><button class="lk" data-a="spunta" data-k="${ks_}" aria-pressed="true" style="margin:-6px 0">Togli</button></div>${badge(ks_) ? '' : `<p style="font-size:15px;margin:2px 0 8px">${promessa}</p>${caricaH(ks_)}`}`}`;
-  return { c: 'grip', nav: 'albero', h: `<header class="cima"><div class="riga tra"><h1 class="go" style="font-size:clamp(29px,9.7vw,38px)">Albero</h1><div class="riga" style="gap:5px"><a class="b c p" style="padding:0 clamp(4px,1.8vw,7px);font-size:clamp(13px,3.6vw,14px)" href="#raccolta">Raccolta</a><a class="b c p" style="padding:0 clamp(4px,1.8vw,7px);font-size:clamp(13px,3.6vw,14px)" href="#speciali">Speciali</a><a class="b c p" style="padding:0 clamp(4px,1.8vw,7px);font-size:clamp(13px,3.6vw,14px)" href="#elenco">Elenco</a></div></div>${filtri(1, 'filtro')}<div class="salti" role="group" aria-label="Vai al gradino">${GRADINI.map((G, g) => { const [a, b] = contaG(g); return `<button data-a="salta" data-k="${g}" class="${a === b ? 'pieno' : ''} ${g === n.g ? 'qui' : ''}"><i style="width:${a / b * 100}%"></i><span>${G.n}</span></button>`; }).join('')}</div></header>
-<div class="bosco"><div class="targa cimale"><h2 class="go" style="font-size:36px">Combo senza fine</h2><a href="#crea">Creane una tu</a></div>${pezzi}</div><a class="lk" href="#lati" style="margin-top:8px">Frontside, switch, fakie: che vuol dire?</a><div style="height:150px"></div>
-<section class="card sotto" aria-live="polite"><div class="riga tra" style="align-items:flex-start"><div><h2 class="st">${n.combo ? nome(kk) : n.t}</h2><div style="font-size:14px;margin-top:3px">${mn.length ? 'Prima chiudi ' + esc(mn.join(' e ').toLowerCase()) : n.w.length === 4 ? 'Si parte tutti da qui' : [...n.w].map((w) => MONDI[w]).join(' + ') + ', difficoltà ' + diff(kk) + ' su 10'}</div></div><a class="lk" style="margin:-8px 0" href="#t-${ks_}">Impara</a></div>${lati}</section>` };
+  const mn = n.combo || n.v ? manca(n.ks[0]) : [], kk = n.ks[0];
+  const due = n.ks.length === 2; if (!due) latoS = 0; const ks_ = n.ks[latoS], lati = `${due ? `<div class="due">${n.ks.map((k, a) => `<button class="scel" data-a="latos" data-k="${a}" aria-pressed="${latoS === a}">${dg(n.v ? 's' : 'g', 'fb'[a], 54)}<span><strong>${a ? 'Backside' : 'Frontside'}</strong><br>${badge(k) ? 'Badge preso' : fatto(k) ? 'Chiuso' : vicino(k) ? 'Ci sei vicino' : inProva(k) ? 'Lo provi' : n.v ? (a ? 'schiena al coping' : 'petto al coping') : a ? 'ostacolo dietro' : 'ostacolo davanti'}</span></button>`).join('')}</div>` : ''}${!fatto(ks_) ? stadiH(ks_) : `<div class="riga tra" style="margin-top:10px"><strong class="riga" style="gap:6px">${sv(SPUNTA, 18, 4)}${badge(ks_) ? 'Chiuso, badge preso' : 'Chiuso'}</strong><button class="lk" data-a="spunta" data-k="${ks_}" aria-pressed="true" style="margin:-6px 0">Togli</button></div>${badge(ks_) ? '' : `<p style="font-size:15px;margin:2px 0 8px">${promessa}</p>${caricaH(ks_)}`}`}`;
+  return { c: 'grip', nav: 'albero', h: `<header class="cima"><h1 class="vh">Albero dei trick</h1><div class="linee"><button data-a="linea_" data-k="S" aria-pressed="${!vv}">Street</button><button data-a="linea_" data-k="V" aria-pressed="${vv}">Rampa</button><a href="#speciali">Speciali</a><a href="#raccolta">Raccolta</a><a href="#elenco">Elenco</a></div>${vv ? filtri(1, 'filtrov', RAMI, filtroV) : filtri(1, 'filtro', { F: 'Flat', R: 'Rail', B: 'Box', M: 'Manual' })}<div class="salti" role="group" aria-label="Vai al gradino">${GRADINI.map((G, g) => { if (!!G.v !== vv) return ''; const [a, b] = contaG(g); return `<button data-a="salta" data-k="${g}" class="${a === b ? 'pieno' : ''} ${g === n.g ? 'qui' : ''}"><i style="width:${a / b * 100}%"></i><span>${G.n}</span></button>`; }).join('')}</div></header>
+<div class="bosco"><div class="targa cimale"><h2 class="go" style="font-size:36px">${vv ? 'Fino al 900' : 'Combo senza fine'}</h2>${vv ? '' : '<a href="#crea">Creane una tu</a>'}</div>${pezzi}</div><a class="lk" href="#lati" style="margin-top:8px">Frontside, switch, fakie: che vuol dire?</a><div style="height:150px"></div>
+<section class="card sotto" aria-live="polite"><div class="riga tra" style="align-items:flex-start"><div><h2 class="st">${n.combo ? nome(kk) : n.t}</h2><div style="font-size:14px;margin-top:3px">${mn.length ? 'Prima chiudi ' + esc(mn.join(' e ').toLowerCase()) : n.w.length === 4 ? 'Si parte tutti da qui' : [...new Set(n.w)].map((w) => MONDI[w] === undefined || n.v ? RAMI[w] : MONDI[w]).join(' + ') + ', difficoltà ' + diff(kk) + ' su 10'}</div></div><a class="lk" style="margin:-8px 0" href="#t-${ks_}">Impara</a></div>${lati}</section>` };
 };
-const PV = { F: '#F07024', R: '#4278FF', B: '#E4244E', M: '#26B28E' };
+const PV = { F: '#F07024', R: '#4278FF', B: '#E4244E', M: '#26B28E', V: '#A66BFF', L: '#E8AE14', G: '#34B4E8', A: '#A66BFF', P: '#F2599B' };
 function nodoH(q, i, L, fx, pros) {
   const ok = nodoOk(q), bd_ = q.ks.some(badge), W = q.combo ? 166 : 94, px = Math.min(Math.max(q.x * fx, W / 2 + 4), L - W / 2 - 4), c = [...q.w].map((w) => CH_[w]);
-  return `<button class="nodo ${q.combo ? 'co' : ''} ${i === sel ? 'scelto' : ''} ${q.ks[0] === pros && i !== sel ? 'pros' : ''}" data-a="nodo" data-k="${i}" aria-label="${esc(q.t + (bd_ ? ', chiuso, badge preso' : ok ? ', chiuso, manca il video' : q.ks.some(vicino) ? ', ci sei vicino' : q.ks.some(inProva) ? ', lo stai provando' : ''))}" style="left:${px}px;top:${yG(GRADINI[q.g], q.r) - (q.combo ? 33 : 39)}px;${filtro !== 'T' && !q.w.includes(filtro) ? 'opacity:.16' : ''}"><span class="q" ${q.combo ? `style="background:linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)"` : ''}><span class="${bd_ ? '' : ok ? 'mz' : 'sp'}">${q.combo ? tri(q.ks[0], 54) : th(q.ic || icone(q.ks[0])[0], 78)}</span>${bd_ ? `<span class="ok oro">${sv(SPUNTA, 15, 4.5)}</span>` : ok ? `<span class="ok">${sv(CAM, 15, 2.6)}</span>` : q.ks.some(vicino) ? `<span class="ok vc">${sv(MIRA, 16, 2.6)}</span>` : q.ks.some(inProva) ? `<span class="ok pr">${sv(GIRO, 15, 2.8)}</span>` : ''}</span><span class="nm" ${q.combo ? 'style="margin-top:4px"' : ''}>${q.t}</span>${q.ks.length === 2 ? q.ks.map((k, a) => `<span class="lato ${fatto(k) ? 'si' : ''}">${a ? 'Backside' : 'Frontside'}</span>`).join('') : ''}</button>`;
+  return `<button class="nodo ${q.combo ? 'co' : ''} ${i === sel ? 'scelto' : ''} ${q.ks[0] === pros && i !== sel ? 'pros' : ''}" data-a="nodo" data-k="${i}" aria-label="${esc(q.t + (bd_ ? ', chiuso, badge preso' : ok ? ', chiuso, manca il video' : q.ks.some(vicino) ? ', ci sei vicino' : q.ks.some(inProva) ? ', lo stai provando' : ''))}" style="left:${px}px;top:${yG(GRADINI[q.g], q.r) - (q.combo ? 33 : 39)}px;${(q.v ? filtroV : filtro) !== 'T' && !q.w.includes(q.v ? filtroV : filtro) ? 'opacity:.16' : ''}"><span class="q" ${q.combo ? `style="background:linear-gradient(90deg,${c[0]} 50%,${c[1]} 50%)"` : ''}><span class="${bd_ ? '' : ok ? 'mz' : 'sp'}">${q.combo ? tri(q.ks[0], 54) : th(q.ic || icone(q.ks[0])[0], 78)}</span>${bd_ ? `<span class="ok oro">${sv(SPUNTA, 15, 4.5)}</span>` : ok ? `<span class="ok">${sv(CAM, 15, 2.6)}</span>` : q.ks.some(vicino) ? `<span class="ok vc">${sv(MIRA, 16, 2.6)}</span>` : q.ks.some(inProva) ? `<span class="ok pr">${sv(GIRO, 15, 2.8)}</span>` : ''}</span><span class="nm" ${q.combo ? 'style="margin-top:4px"' : ''}>${q.t}</span>${q.ks.length === 2 ? q.ks.map((k, a) => `<span class="lato ${fatto(k) ? 'si' : ''}">${a ? 'Backside' : 'Frontside'}</span>`).join('') : ''}</button>`;
 }
 V.lati = () => ({ c: 'grip', nav: 'albero', h: `${ind('albero', 'Albero')}<div class="riga" style="margin:6px 0 18px"><button class="b ${S.goofy ? 'o' : 'c'}" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Sono regular</button><button class="b ${S.goofy ? 'c' : 'o'}" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Sono goofy</button></div>${[['g', 'Slide e grind', 'Arrivi con l’ostacolo davanti a te.', 'Arrivi con l’ostacolo dietro la schiena.'], ['s', 'Rotazioni', 'Giri aprendo il petto in avanti.', 'Giri dando la schiena alla direzione.']].map(([t, h, f, b]) => `<h2 class="st" style="margin:0 0 8px">${h}</h2><div class="due" style="margin:0 0 18px">${[['f', 'Frontside', f], ['b', 'Backside', b]].map(([l, n, d]) => `<div style="border-radius:10px;padding:10px 12px 12px;background:${l === 'f' ? '#E9E1CF' : '#4A4641'};color:${l === 'f' ? '#161412' : '#fff'}"><div style="display:flex;justify-content:center">${dg(t, l, 134)}</div><h3 class="st">${n}</h3><p style="font-size:15px;line-height:1.25;margin-top:4px">${d}</p></div>`).join('')}</div>`).join('')}<h2 class="st" style="margin:8px 0 8px">Come sei messo</h2><section class="card">${[['Regular o goofy', 'È la tua posizione: quale piede tieni davanti. Non cambia mai da sola.'], ['Fakie', 'I piedi sono i tuoi, ma vai all’indietro.'], ['Nollie', 'Vai in avanti e fai il pop dal nose.'], ['Switch', 'Come se avessi l’altro piede davanti. Se fai un 180 e chiudi un grind, su quel grind sei in switch.'], ['To fakie', 'Esci da uno slide continuando a girare e riparti in fakie.']].map(([t, x]) => `<p style="margin:8px 0"><strong>${t}.</strong> ${x}</p>`).join('')}</section>` });
-V.speciali = () => ({ c: 'grip', nav: 'albero', h: `${ind('albero', 'Albero')}<div class="riga tra" style="align-items:flex-end"><h1 class="go">Speciali</h1><strong>${Object.keys(spec).filter(fatto).length} su 16</strong></div><p style="margin:8px 0 4px">Fuori dal percorso, difficili a modo loro. Si provano quando vuoi: non bloccano niente.</p>${SPECIALI.map(([f, o]) => `<h2 class="st" style="margin:20px 0 8px">${f}</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${Object.entries(o).map(([k, v]) => { const ok = fatto('sp-' + k); return `<a class="nodo" style="position:relative;transform:none;width:auto;text-align:center;text-decoration:none" href="#t-sp-${k}" ${ok ? `aria-label="${v[0]}, chiuso"` : ''}><span class="q"><span class="${badge('sp-' + k) ? '' : ok ? 'mz' : 'sp'}">${th(k, 78)}</span>${badge('sp-' + k) ? `<span class="ok oro">${sv(SPUNTA, 15, 4.5)}</span>` : ok ? `<span class="ok">${sv(CAM, 15, 2.6)}</span>` : ''}</span><span class="nm">${v[0]}</span></a>`; }).join('')}</div>`).join('')}` });
+V.speciali = () => ({ c: 'grip', nav: 'albero', h: `${ind('albero', 'Albero')}<div class="riga tra" style="align-items:flex-end"><h1 class="go">Speciali</h1><strong>${specS.filter(fatto).length} su ${specS.length}</strong></div><p style="margin:8px 0 4px">Fuori dal percorso, difficili a modo loro. Si provano quando vuoi: non bloccano niente.</p>${SPECIALI.map(([f, o]) => `<h2 class="st" style="margin:20px 0 8px">${f}</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${Object.entries(o).map(([k, v]) => { const ok = fatto('sp-' + k); return `<a class="nodo" style="position:relative;transform:none;width:auto;text-align:center;text-decoration:none" href="#t-sp-${k}" ${ok ? `aria-label="${v[0]}, chiuso"` : ''}><span class="q"><span class="${badge('sp-' + k) ? '' : ok ? 'mz' : 'sp'}">${th(k, 78)}</span>${badge('sp-' + k) ? `<span class="ok oro">${sv(SPUNTA, 15, 4.5)}</span>` : ok ? `<span class="ok">${sv(CAM, 15, 2.6)}</span>` : ''}</span><span class="nm">${v[0]}</span></a>`; }).join('')}</div>`).join('')}` });
 const riparti = (p) => { const su = sopraIn(p.s, p.i, p.g), gira = ['bs180', 'bigspin'].includes(p.o); return gira ? (su === 's' ? ' Con questo giro torni nella tua posizione.' : su === 'r' || su === 'n' ? ' Riparti in fakie.' : ' Riparti in avanti.') : su === 's' && p.s !== 's' ? ' Riparti in switch.' : ''; };
 V.trick = (k) => {
   const ok = fatto(k), v = S.prove[k] || [0, 0], sp = spec[k], p = pz(k), t = [];
-  if (sp) t.push([p.i, sp[0], sp[1]]); else {
+  if (RAMPA[k]) t.push([icone(k)[0], sp[0], sp[1]]); else if (sp) t.push([p.i, sp[0], sp[1]]); else {
     if (p.s !== 'r') t.push([null, STANCE[p.s][0], STANCE[p.s][2]]);
     if (!p.g || p.i !== 'ollie') t.push([p.i, ENTRATE[p.i][0], ENTRATE[p.i][2]]);
     if (p.g) t.push([p.g, (gira180(p.i, p.g) && sopraIn(p.s, p.i, p.g) === 's' ? 'Switch ' : '') + (gira180(p.i, p.g) && sopraIn(p.s, p.i, p.g) === 's' ? grd(p.g)[0].toLowerCase() : grd(p.g)[0]), (p.i === 'ollie' ? 'Entra in ollie. ' : gira180(p.i, p.g) ? (sopraIn(p.s, p.i, p.g) === 's' ? 'Dopo il giro sei in switch: davanti hai l’altro piede. ' : 'Dopo il giro torni nella tua posizione. ') : '') + grd(p.g)[2]]);
     if (p.g && p.o !== 'roll') t.push([p.o, inFakie(p.g, p.o) ? 'To fakie' : USCITE[p.o][0], inFakie(p.g, p.o) ? 'Le spalle continuano a girare dalla stessa parte e atterri in fakie.' : 'Prepara il pop prima che l’ostacolo finisca. Fallo prima da solo a terra, poi in fondo allo slide.' + riparti(p)]);
     else if (gira180(p.i, p.g) && sopraIn(p.s, p.i, p.g) === 's') t.push([null, 'Riparti', 'Se esci dritto continui in switch.']);
   }
-  const m = sp ? [] : manca(k);
+  const m = sp && !RAMPA[k] ? [] : manca(k);
   const prog_ = `<section class="card" style="margin-top:12px">${ok ? `<div class="riga tra"><div><strong>Chiuso il ${data(S.fatti[k])}</strong><div style="font-size:14px">${v[1] ? v[1] + (v[1] === 1 ? ' caduta' : ' cadute') + ' per arrivarci' : 'Questo è tuo'}</div></div><button class="lk" data-a="riapri" data-k="${k}">Togli</button></div><button class="b" data-a="cartolina" data-k="${k}" style="width:100%;margin-top:12px">Crea la cartolina</button>` : `<h2 class="st">A che punto sei?</h2>${stadiH(k)}<div class="riga tra" style="margin-top:16px"><div class="pal" role="img" aria-label="${v[0]} su 5">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < v[0] ? 'si' : ''}"></i>`).join('')}</div><span style="font-size:14px">${v[0]} su 5, ${v[1]} ${v[1] === 1 ? 'caduta' : 'cadute'}</span></div><div class="riga" style="margin-top:12px"><button class="b c" style="border-color:var(--k)" data-a="cado" data-k="${k}">Caduta</button><button class="b" data-a="provo" data-k="${k}">Riuscito</button></div><p style="font-size:14px;color:var(--gy);margin-top:8px">A 5 riusciti lo chiude da solo.</p>`}</section>`, vid_ = `<section class="card" style="margin-top:12px">${badge(k) ? '<div class="riga tra"><h2 class="st">Badge preso</h2><span class="giud">Con il video</span></div><button class="b" data-a="attacca" data-k="b:' + k + '" style="width:100%;margin-top:10px">Attacca il badge alla tavola</button>' : `<h2 class="st">${ok ? 'Manca il badge' : 'Il badge'}</h2><p style="font-size:15px;margin:6px 0 0">${ok ? promessa : Object.hasOwn(S.vid, k) ? 'Il video c’è già: chiudi il trick e il badge è tuo.' : 'Chiudi il trick, carica il video e ottieni il badge di riconoscimento.'}</p>`}<div id="video" data-k="${k}"></div><div style="margin-top:10px">${caricaH(k, ok && !badge(k) ? '' : 'c', ok && !badge(k) ? 'Carica il video' : 'Aggiungi un video')}</div><p style="font-size:14px;color:var(--gy);margin-top:8px">Restano solo su questo telefono.</p></section>`;
   return { nav: 'albero', h: `<button class="ind" data-a="indietro">${sv(SX)}Indietro</button><div class="${ok && !badge(k) ? 'mz' : ''}" style="display:flex;justify-content:center;margin:2px 0 6px">${tri(k, icone(k).length > 1 ? 118 : 176)}</div><h1 class="go" style="font-size:${nome(k).length > 24 ? 40 : 52}px">${nome(k)}</h1><div class="riga" style="margin:12px 0 14px;flex-wrap:wrap">${et(k)}<strong>+${punti(k)} punti</strong><span>difficoltà ${diff(k)} su 10</span></div>${ok ? (badge(k) ? '' : vid_) : prog_}<div style="height:12px"></div>
-${!sp && combo(k) && !ok ? `<div class="riga" style="margin-bottom:12px">${segno(parere(k))}<span style="flex:1;font-size:15px">${parere(k)[1]}</span></div>` : ''}${t.map(([i, n, d]) => `<div class="tip">${i ? th(i, 64) : `<strong class="st" style="text-align:center">${esc(n)}</strong>`}<div><strong>${n}</strong><p style="font-size:15px;line-height:1.35">${d}</p></div></div>`).join('')}
+${RAMPA[k] && m.length && !ok ? `<p style="margin-bottom:12px"><strong>Prima ti conviene chiudere:</strong> ${esc(m.join(', ').toLowerCase())}.</p>` : ''}${!sp && combo(k) && !ok ? `<div class="riga" style="margin-bottom:12px">${segno(parere(k))}<span style="flex:1;font-size:15px">${parere(k)[1]}</span></div>` : ''}${t.map(([i, n, d]) => `<div class="tip">${i ? th(i, 64) : `<strong class="st" style="text-align:center">${esc(n)}</strong>`}<div><strong>${n}</strong><p style="font-size:15px;line-height:1.35">${d}</p></div></div>`).join('')}
 ${p.l ? `<div class="tip">${dg('g', p.l, 64)}<div><strong>${p.l === 'f' ? 'Frontside' : 'Backside'}</strong><p style="font-size:15px">${gira180(p.i, p.g) ? (p.l === 'f' ? 'Si conta dopo il giro: l’ostacolo finisce davanti a te, quindi arrivi avendolo alle spalle.' : 'Si conta dopo il giro: l’ostacolo finisce alle spalle, quindi arrivi avendolo davanti.') : p.l === 'f' ? 'Arrivi con l’ostacolo davanti a te.' : 'Arrivi con l’ostacolo dietro la schiena.'}</p></div></div>` : ''}
 ${ok ? (badge(k) ? prog_ + vid_ : prog_) : vid_}` };
 };
@@ -413,7 +421,8 @@ const contaF = (f) => 'rfns'.split('').reduce((a, s) => a + f.c.filter(([, t]) =
 function lista() {
   const ids = [...FF, ...GG.map((g) => 'r' + g), ...GG.map((g) => 'b' + g), ...Object.keys(MAN)], q = cerca.trim().toLowerCase();
   const r = ids.map((i) => [i, famiglia(i)]).filter(([, f]) => (filtro === 'T' || f.w === filtro) && (!q || (f.t + ' ' + MONDI[f.w]).toLowerCase().includes(q)));
-  return r.length ? r.map(([i, f]) => { const n = contaF(f), t = f.c.length * 4; return `<a class="voce" href="#f-${i}">${th(f.ic, 52)}<span><strong>${f.t}</strong> <small>${MONDI[f.w]}</small></span>${barra(n / t * 100, `var(--${f.w})`)}<span>${n}/${t}</span></a>`; }).join('') : `<p style="padding:24px 0">Nessun trick con questo nome.</p>`;
+  const rv = filtro === 'T' || filtro === 'V' ? Object.keys(RAMPA).filter((k) => !q || (nome(k) + ' rampa').toLowerCase().includes(q)).map((k) => `<a class="voce" style="grid-template-columns:52px 1fr auto" href="#t-${k}">${th(icone(k)[0], 52)}<span><strong>${nome(k)}</strong> <small>Rampa</small></span><span>${fatto(k) ? sv(SPUNTA, 22, 4) : ''}</span></a>`).join('') : '';
+  return r.length || rv ? r.map(([i, f]) => { const n = contaF(f), t = f.c.length * 4; return `<a class="voce" href="#f-${i}">${th(f.ic, 52)}<span><strong>${f.t}</strong> <small>${MONDI[f.w]}</small></span>${barra(n / t * 100, `var(--${f.w})`)}<span>${n}/${t}</span></a>`; }).join('') + rv : `<p style="padding:24px 0">Nessun trick con questo nome.</p>`;
 }
 V.elenco = () => ({ nav: 'albero', h: `<div class="riga tra"><h1 class="go">Elenco</h1><a class="b c p" href="#albero">Vedi albero</a></div><label for="cerca" style="font-weight:700;display:block;margin:12px 0 4px">Cerca un trick</label><input id="cerca" type="search" class="campo" value="${esc(cerca)}" placeholder="tailslide, flip, manual">${filtri(0, 'filtro')}<div id="lista" style="margin-top:8px">${lista()}</div>` });
 V.famiglia = (id) => { const f = famiglia(id); if (!f) return V.elenco(); const n = contaF(f), t = f.c.length * 4;
@@ -421,8 +430,9 @@ V.famiglia = (id) => { const f = famiglia(id); if (!f) return V.elenco(); const 
 let quanto = 'giusta', doveC = 'T', giroC = 0;
 let C = { s: 'r', i: 'ollie', g: 'r5050', l: 'f', o: 'bs180' }, passo = 'i', tuttiC = false;
 const chiaveC = () => [C.s, C.i, C.g, MAN[C.g] ? '' : C.l, C.o].join('-');
-const pezziK = (k) => { const { s, i, g, l, o } = pz(k), v = []; if (s !== 'r') v.push(STANCE[s][0]); if (i !== 'ollie') v.push(ENTRATE[i][0]); v.push((l ? (l === 'f' ? 'Frontside ' : 'Backside ') : '') + (l ? grd(g)[0].toLowerCase() : grd(g)[0])); if (o !== 'roll') v.push(inFakie(g, o) ? 'Uscita in fakie' : USCITE[o][0]); if (gira180(i, g) && sopraIn(s, i, g) === 's') v[v.length - (o === 'roll' ? 1 : 2)] = 'Switch ' + v[v.length - (o === 'roll' ? 1 : 2)].toLowerCase(); return v; };
-const sulCosa = (k) => ({ R: 'su rail', B: 'su box', M: 'sul pad' })[mondo(k)];
+const comboV = () => { const q = pozzo(), m = Math.max(4, q.rampa); return Object.keys(RAMPA).filter((k) => RAMPA[k][5] && !manca(k).length).map((k) => ({ k, f: RAMPA[k][1], fa: fascia(RAMPA[k][1], m) })).filter((c) => c.fa); };
+const pezziK = (k) => { if (RAMPA[k]) return RAMPA[k][4].map(nome); const { s, i, g, l, o } = pz(k), v = []; if (s !== 'r') v.push(STANCE[s][0]); if (i !== 'ollie') v.push(ENTRATE[i][0]); v.push((l ? (l === 'f' ? 'Frontside ' : 'Backside ') : '') + (l ? grd(g)[0].toLowerCase() : grd(g)[0])); if (o !== 'roll') v.push(inFakie(g, o) ? 'Uscita in fakie' : USCITE[o][0]); if (gira180(i, g) && sopraIn(s, i, g) === 's') v[v.length - (o === 'roll' ? 1 : 2)] = 'Switch ' + v[v.length - (o === 'roll' ? 1 : 2)].toLowerCase(); return v; };
+const sulCosa = (k) => ({ R: 'su rail', B: 'su box', M: 'sul pad', V: 'in rampa' })[mondo(k)];
 function parere(k) { // [etichetta, spiegazione, classe]
   if (fatto(k)) return ['Chiusa', 'Questa è già tua.', 'giusta']; if (!combo(k)) return null; const m = manca(k), q = pozzo(), f = fascia(forza(k), q.mano);
   if (m.length) return ['Ancora presto', `Prima impara ${m.join(' e ').toLowerCase()}.`, 'no']; return f ? [FASCE[f][0], { facile: 'Ce l’hai già nelle gambe.', giusta: 'È alla tua altezza.', tosta: 'Un passo oltre quello che fai adesso.' }[f], f] : ['Ancora presto', 'I pezzi li sai, insieme sono tanti. Chiudine prima una più semplice.', 'no'];
@@ -434,14 +444,14 @@ function primaCombo() { // chi parte da zero: un traguardo vicino invece di una 
   return `<section class="card"><strong style="font-size:15px">La tua prima combo</strong><div style="margin:6px 0 4px">${tri(k, 88)}</div><h2 class="st" style="font-size:32px">${nome(k)}</h2><p style="margin:8px 0 10px">Servono tre trick. Ne sai ${n}.</p>${pp.map((x) => `<a class="voce" style="grid-template-columns:52px 1fr auto" href="#t-${x}">${th(icone(x)[0], 50)}<strong>${nome(x)}</strong><span>${sa(x) ? sv(SPUNTA, 24, 4) : 'Impara'}</span></a>`).join('')}<a class="b" href="#t-${dopo || k}" style="margin-top:14px">${dopo ? `Parti da ${nome(dopo).toLowerCase()}` : 'Provala'}</a></section>`;
 }
 V.combo = () => {
-  const q = pozzo(), aperte = q.c.filter((c) => !fatto(c.k)), qui = aperte.filter((c) => doveC === 'T' || mondo(c.k) === doveC), n = conti().combo, testa = `<div class="riga tra" style="align-items:flex-end"><h1 class="go">Combo</h1><strong style="margin-bottom:4px">${n} ${n === 1 ? 'chiusa' : 'chiuse'}</strong></div>`;
+  const q = pozzo(), aperte = [...q.c, ...comboV()].filter((c) => !fatto(c.k)), qui = aperte.filter((c) => doveC === 'T' || mondo(c.k) === doveC), n = conti().combo, testa = `<div class="riga tra" style="align-items:flex-end"><h1 class="go">Combo</h1><strong style="margin-bottom:4px">${n} ${n === 1 ? 'chiusa' : 'chiuse'}</strong></div>`;
   const crea = `<a class="b o" href="#crea" style="margin-top:14px">Costruisci la tua</a>`;
-  if (!q.c.length) return { c: 'grip', h: `${testa}<p style="margin:8px 0 14px">Una combo mette insieme trick che sai già.</p>${primaCombo()}${crea}` };
-  const l = qui.filter((c) => fascia(c.f, q.mano) === quanto), v = scegli(l, 4, giorno(Date.now()) + giroC), k = v[0], ap = apre();
-  const bott = `<div class="fasce" role="group" aria-label="Quanto difficile">${Object.entries(FASCE).map(([f, [t, d]]) => `<button data-a="quanto" data-k="${f}" aria-pressed="${quanto === f}"><strong>${t}</strong><span>${d}</span></button>`).join('')}</div><div class="fasce sottili" role="group" aria-label="Dove">${[['T', 'Ovunque'], ['R', 'Rail'], ['B', 'Box'], ['M', 'Manual']].map(([w, t]) => `<button data-a="dovec" data-k="${w}" aria-pressed="${doveC === w}">${t}</button>`).join('')}</div>`;
-  const altra = Object.keys(FASCE).find((f) => f !== quanto && qui.some((c) => fascia(c.f, q.mano) === f));
+  if (!q.c.length && doveC !== 'V' && !aperte.length) return { c: 'grip', h: `${testa}<p style="margin:8px 0 14px">Una combo mette insieme trick che sai già.</p>${primaCombo()}${crea}` };
+  const l = qui.filter((c) => (c.fa || fascia(c.f, q.mano)) === quanto), v = scegli(l, 4, giorno(Date.now()) + giroC), k = v[0], ap = apre();
+  const bott = `<div class="fasce" role="group" aria-label="Quanto difficile">${Object.entries(FASCE).map(([f, [t, d]]) => `<button data-a="quanto" data-k="${f}" aria-pressed="${quanto === f}"><strong>${t}</strong><span>${d}</span></button>`).join('')}</div><div class="fasce sottili" role="group" aria-label="Dove">${[['T', 'Ovunque'], ['R', 'Rail'], ['B', 'Box'], ['M', 'Manual'], ['V', 'Rampa']].map(([w, t]) => `<button data-a="dovec" data-k="${w}" aria-pressed="${doveC === w}">${t}</button>`).join('')}</div>`;
+  const altra = Object.keys(FASCE).find((f) => f !== quanto && qui.some((c) => (c.fa || fascia(c.f, q.mano)) === f));
   return { c: 'grip', h: `${testa}<p style="margin:6px 0 12px">Scelte su quello che hai già chiuso. Più impari, più salgono.</p>${bott}
-${k ? `<section class="card" aria-live="polite" style="margin-top:12px"><div class="riga tra">${et(k)}<span style="font-size:14px">+${punti(k)} punti</span></div><div style="display:flex;justify-content:center;margin:8px 0">${tri(k, 112)}</div><h2 class="st" style="font-size:32px">${nome(k)}</h2><ul class="sai" aria-label="Trick che sai già">${pezziK(k).map((t) => `<li>${sv(SPUNTA, 15, 4.5)}${t}</li>`).join('')}</ul><div class="riga" style="margin-top:14px"><button class="b c" style="border-color:var(--k)" data-a="altrac">Un’altra</button><button class="b" data-a="provala" data-k="${k}">Provala</button></div></section>${v.length > 1 ? `<h2 class="st" style="margin:22px 0 4px">Oppure</h2>${v.slice(1).map((x) => `<a class="voce gr2" href="#t-${x}">${tri(x, 40)}<span><strong>${nome(x)}</strong><br><small>${cap(sulCosa(x))}, +${punti(x)} punti</small></span>${sv(DX, 20)}</a>`).join('')}` : ''}` : `<section class="card" style="margin-top:12px"><h2 class="st">Qui non ne hai altre</h2><p style="margin-top:8px">${altra ? `Prova quelle della fascia ${FASCE[altra][0].toLowerCase()}, oppure` : 'Per aprirne di nuove'} impara un altro trick.</p></section>`}
+${k ? `<section class="card" aria-live="polite" style="margin-top:12px"><div class="riga tra">${et(k)}<span style="font-size:14px">+${punti(k)} punti</span></div><div style="display:flex;justify-content:center;margin:8px 0">${tri(k, 112)}</div><h2 class="st" style="font-size:32px">${nome(k)}</h2><ul class="sai" aria-label="Trick che sai già">${pezziK(k).map((t) => `<li>${sv(SPUNTA, 15, 4.5)}${t}</li>`).join('')}</ul><div class="riga" style="margin-top:14px"><button class="b c" style="border-color:var(--k)" data-a="altrac">Un’altra</button><button class="b" data-a="provala" data-k="${k}">Provala</button></div></section>${v.length > 1 ? `<h2 class="st" style="margin:22px 0 4px">Oppure</h2>${v.slice(1).map((x) => `<a class="voce gr2" href="#t-${x}">${tri(x, 40)}<span><strong>${nome(x)}</strong><br><small>${cap(sulCosa(x))}, +${punti(x)} punti</small></span>${sv(DX, 20)}</a>`).join('')}` : ''}` : `<section class="card" style="margin-top:12px"><h2 class="st">Qui non ne hai altre</h2><p style="margin-top:8px">${altra ? `Prova quelle della fascia ${FASCE[altra][0].toLowerCase()}, oppure` : 'Per aprirne di nuove'} ${doveC === 'V' ? 'chiudi altri trick <a href="#albero" data-a="linea_" data-k="V">sulla linea della rampa</a>' : 'impara un altro trick'}.</p></section>`}
 ${ap ? `<a class="card apre" href="#t-${ap.k}">${th(icone(ap.k)[0], 64)}<span><strong>Impara ${nome(ap.k).toLowerCase()}</strong><br>Ti apre ${ap.n === 1 ? 'una combo nuova' : ap.n + ' combo nuove'}</span>${sv(DX, 20)}</a>` : ''}${crea}` };
 };
 /* costruisci la tua: tre pezzi, prima quelli che sai */
@@ -512,10 +522,10 @@ function amici() {
   if (O.u) return O.amici; if (!crew().prova) return []; const h = oraDi(); if (am.h === h) return am.v; const L0 = +lunedi(), adesso = Date.now();
   am = { h, v: FINTI.map((f, fi) => {
     const R = (x) => sorte(f.n + x), sa = new Set(['roll']), dopo = [], L = [];
-    const ordine = NODI.filter((n) => (n.combo ? n.g - 5 <= f.combo : n.g <= f.g) && (n.g < 1 || R('c' + n.ks[0]) < (f.w.includes(n.w[n.w.length - 1]) ? .95 : .5))).map((n) => ({ n, o: (n.combo ? 2.2 + (n.g - 6) * .8 : n.g) + R('o' + n.ks[0]) * .7 })).sort((a, b) => a.o - b.o);
+    const ordine = NODI.filter((n) => n.v ? n.g - 12 <= (f.pari ? (inRampa() ? 3 : -1) : f.v ?? -1) && R('c' + n.ks[0]) < .7 : (n.combo ? n.g - 5 <= f.combo : n.g <= f.g) && (n.g < 1 || R('c' + n.ks[0]) < (f.w.includes(n.w[n.w.length - 1]) ? .95 : .5))).map((n) => ({ n, o: (n.v ? (n.g - 12) * 1.1 : n.combo ? 2.2 + (n.g - 6) * .8 : n.g) + R('o' + n.ks[0]) * .7 })).sort((a, b) => a.o - b.o);
     const metti = (k) => { const p = pz(k); L.push(k); sa.add(p.i); if (p.i === 'fs180') sa.add('bs180'); if (p.g) sa.add(p.g); };
-    for (const { n } of ordine) { const k = n.ks[n.ks.length > 1 && R('l' + n.ks[0]) > .6 ? 1 : 0], p = pz(k); if (n.combo && ![p.i, p.g, p.o].every((x) => sa.has(x))) dopo.push(k); else metti(k); }
-    for (const k of dopo) { const p = pz(k); if ([p.i, p.g, p.o].every((x) => sa.has(x))) metti(k); }
+    for (const { n } of ordine) { const k = n.ks[n.ks.length > 1 && R('l' + n.ks[0]) > .6 ? 1 : 0], p = pz(k); if (n.v ? manca(k, L).length : n.combo && ![p.i, p.g, p.o].every((x) => sa.has(x))) dopo.push(k); else metti(k); }
+    for (const k of dopo) { const p = pz(k); if (RAMPA[k] ? !manca(k, L).length : [p.i, p.g, p.o].every((x) => sa.has(x))) metti(k); }
     if (f.pari) { let pt = 0, n = 0; while (n < L.length - 1 && (pt += punti(L[n])) <= crew().pari) n++; L.length = Math.max(2, n + 1); }
     const prossimo = L.pop(), F = {}, giorni = new Set(); let i = L.length - 1;
     for (let w = 0; i >= 0 && w < 80; w++) { // dalla settimana di adesso all'indietro
@@ -527,12 +537,12 @@ function amici() {
     m.t = { ...okPezzi({}, f.t), tav: f.sk.map((k, j) => ({ k, x: j % 2 ? .7 : .3, y: .55 + j * (2.7 / Math.max(1, f.sk.length - 1)), g: Math.round(R('s' + j) * 40 - 20), z: .4 })), u: usuraDi(F, m.lv) }; return m;
   }) }; return am.v;
 }
-function statoDi(F) { let pt = 0, co = 0, best = null; for (const k in F) { pt += punti(k); if (combo(k) && !spec[k]) { co++; if (!best || punti(k) > punti(best)) best = k; } } return { pt, lv: livello(pt), tot: Object.keys(F).length, combo: co, best }; }
-function usuraDi(F, lv) { const g = Object.keys(F).map((k) => pz(k).g.slice(1)), u = {}; for (const z in ZONE) { const n = g.filter((q) => ZONE[z][0].includes(q)).length; u[z] = n ? ZONE[z][1].filter((q) => n + (lv - 1) / 4 >= q).length : 0; } u.ruote = G_RUOTE.filter((q) => g.length >= q).length; return u; }
+function statoDi(F) { let pt = 0, co = 0, best = null; for (const k in F) { pt += punti(k); if (combo(k)) { co++; if (!best || punti(k) > punti(best)) best = k; } } return { pt, lv: livello(pt), tot: Object.keys(F).length, combo: co, best }; }
+function usuraDi(F, lv) { const g = Object.keys(F).map(gDi), u = {}; for (const z in ZONE) { const n = g.filter((q) => ZONE[z][0].includes(q)).length; u[z] = n ? ZONE[z][1].filter((q) => n + (lv - 1) / 4 >= q).length : 0; } u.ruote = G_RUOTE.filter((q) => g.length >= q).length; return u; }
 function io() { const d = new Set(S.diario.map((q) => giorno(q.t))); for (const k in S.fatti) d.add(giorno(S.fatti[k])); for (const k in S.prove) (S.prove[k][2] || []).forEach((q) => d.add(q)); const x = conti(); return { id: 'io', n: 'Tu', c: '#F2762B', F: S.fatti, giorni: d, lv: x.lv, pt: x.pt, tot: x.tot, combo: x.combo, t: attuale() }; }
 const tutti = () => [io(), ...amici()];
 /* obiettivi: si misurano da soli sui trick chiusi */
-const misura = (m, t, da, a) => t === 'giorni' ? [...m.giorni].filter((g) => { const x = +new Date(g + 'T12:00'); return x >= da && x < a; }).length : Object.keys(m.F).reduce((n, k) => m.F[k] >= da && m.F[k] < a ? n + (t === 'punti' ? punti(k) : t === 'combo' ? +(combo(k) && !spec[k]) : 1) : n, 0);
+const misura = (m, t, da, a) => t === 'giorni' ? [...m.giorni].filter((g) => { const x = +new Date(g + 'T12:00'); return x >= da && x < a; }).length : Object.keys(m.F).reduce((n, k) => m.F[k] >= da && m.F[k] < a ? n + (t === 'punti' ? punti(k) : t === 'combo' ? +(combo(k)) : 1) : n, 0);
 const MINIMO = { trick: 2, combo: 1, giorni: 2, punti: 50 };
 const ritmo = (m, t, p) => { const q = periodo(p).da, w = [1, 2, 3, 4].map((i) => misura(m, t, q - i * 6048e5, q - (i - 1) * 6048e5)).sort((x, y) => x - y), n = (w[1] + w[2]) / 2; return Math.max(MINIMO[t], n) * (p === 's' ? 1 : 4); }; // la settimana tipo dell'ultimo mese
 function taglie(ms, t, p, fatti_ = 0) { // tre misure: facile, giusta, tosta
@@ -582,7 +592,7 @@ ${sfideH()}
 const doveE = (k) => { const t = sulCosa(k); return t ? cap(t) + ', ' : 'A terra, '; }, conDove = (k) => { const w = mondo(k); return nome(k) + (w === 'R' || w === 'B' ? `<br>${sulCosa(k)}` : ''); };
 let bd = null; const SETTE = 7 * 864e5;
 const stessoLivello = (m) => Math.abs(m.lv - conti().lv) <= Math.max(1, Math.round(conti().lv * .12));
-function provabili(F) { const q = quelloCheSai(F), h = new Set(F); return NODI.filter((n) => !n.ks.some((k) => h.has(k))).map((n) => n.ks[0]).filter((k) => combo(k) ? forza(k) <= q.mano + 3 && !manca(k, F).length : forza(k) <= Math.max(3, q.solo + 2)).map((k, i) => [k, Math.abs(forza(k) - (combo(k) ? q.mano + 1 : q.solo + .5)) + i * .001]).sort((a, b) => a[1] - b[1]).map(([k]) => k); }
+function provabili(F) { const q = quelloCheSai(F), h = new Set(F); const ra = inRampa(F); return NODI.filter((n) => !n.ks.some((k) => h.has(k))).map((n) => n.ks[0]).filter((k) => RAMPA[k] ? ra && adatto(k, F) : combo(k) ? forza(k) <= q.mano + 3 && !manca(k, F).length : forza(k) <= Math.max(3, q.solo + 2)).map((k, i) => [k, Math.abs(forza(k) - (RAMPA[k] ? q.rampa + .8 : combo(k) ? q.mano + 1 : q.solo + .5)) + i * .001]).sort((a, b) => a[1] - b[1]).map(([k]) => k); }
 const mieiTrick = () => Object.keys(S.fatti), occupati = () => duelli().filter((d) => !esito(d)).map((d) => d.mio);
 function mazzo(m) { const o = occupati(), io_ = provabili(mieiTrick()).filter((k) => !o.includes(k)), F = Object.keys(m.F), suoi = provabili(F), h = new Set(suoi); return { stesso: stessoLivello(m) ? io_.filter((k) => h.has(k)).slice(0, 5) : [], miei: io_.slice(0, 5), suoi: suoi.slice(0, 6) }; }
 // lo skater finto ci mette qualche giorno, e una volta su quattro non ce la fa
@@ -628,7 +638,7 @@ document.addEventListener('change', (e) => { if (e.target.id !== 'nomecrew') ret
 
 /* sessione di oggi */
 function treOggi() {
-  const F = Object.keys(S.fatti).filter((k) => !spec[k]).sort((a, b) => forza(a) - forza(b)), nuovo = prossimi(1)[0], out = [];
+  const F = Object.keys(S.fatti).filter((k) => !soloSp(k)).sort((a, b) => forza(a) - forza(b)), nuovo = prossimi(1)[0], out = [];
   const facili = F.slice(0, Math.max(3, Math.ceil(F.length / 3))); out.push(facili.length ? caso(facili) : 'r-ollie');
   const meta = [...S.prova.filter((k) => k !== nuovo), ...F.filter((k) => (S.prove[k]?.[0] || 0) < 10)].filter((k) => !out.includes(k)); out.push(meta.length ? caso(meta.slice(0, 12)) : ['r-shove', 'r-fs180', 'r-ollie'].find((k) => !out.includes(k) && k !== nuovo));
   out.push([nuovo, ...prossimi(4)].find((k) => !out.includes(k))); return out;
@@ -647,14 +657,14 @@ V.sessione = () => {
 let uscito = null, gira = false, scossa = false;
 const DADI = { so: 'Quelli che so', nuovi: 'Da imparare', tutto: 'Tutto' };
 function tira() {
-  const F = Object.keys(S.fatti).filter((k) => !spec[k]), T = NODI.flatMap((n) => n.ks);
-  let p = S.dado === 'so' ? F : S.dado === 'nuovi' ? prossimi(12) : T; if (S.dado === 'tutto') p = T.filter((k) => adatto(k));
+  const F = Object.keys(S.fatti).filter((k) => !soloSp(k)), T = NODI.flatMap((n) => n.ks);
+  let p = S.dado === 'so' ? F : S.dado === 'nuovi' ? prossimi(12) : T; if (S.dado === 'tutto') p = T.filter((k) => (!RAMPA[k] || inRampa()) && adatto(k));
   if (!p.length) p = ['r-ollie', 'r-shove', 'r-fs180']; const q = p.filter((k) => k !== uscito); return caso(q.length ? q : p);
 }
 V.dado = () => ({ c: 'grip', nav: 'sfide', h: `${ind('sfide', 'Sfide')}<h1 class="go" style="margin:6px 0 10px">Dado</h1><div class="riga" style="gap:6px">${Object.entries(DADI).map(([k, t]) => `<button class="b p ${S.dado === k ? 'c' : 'o'}" style="flex:1;padding:0 4px" data-a="dadomodo" data-k="${k}" aria-pressed="${S.dado === k}">${t}</button>`).join('')}</div><button class="cubo ${gira ? 'gira' : ''}" data-a="tira" aria-label="Tira il dado">${uscito ? tri(uscito, icone(uscito).length > 1 ? 82 : 168) : sk('otto', 168)}</button><div aria-live="polite" style="text-align:center;min-height:92px">${uscito && !gira ? `<h2 class="st" style="font-size:33px">${nome(uscito)}</h2><p style="margin-top:6px">${MONDI[mondo(uscito)]}, difficoltà ${diff(uscito)} su 10. <a href="#t-${uscito}">Come si fa</a></p>` : `<p style="font-size:18px">${gira ? 'Gira' : 'Tocca il dado: esce il trick da chiudere adesso.'}</p>`}</div>${uscito && !gira ? `<div class="riga"><button class="b o" data-a="dcado">Caduta</button><button class="b c" data-a="dchiudo">Chiuso</button></div>` : ''}${window.DeviceMotionEvent && matchMedia('(pointer:coarse)').matches && !scossa ? '<button class="lk" data-a="scossa" style="width:100%;justify-content:center;margin-top:8px">Tiralo scuotendo il telefono</button>' : ''}${scossa ? '<p style="text-align:center;margin-top:16px">Scuoti il telefono per tirarlo di nuovo.</p>' : ''}` });
 /* linea perfetta */
 function nuovaLinea(g) {
-  const n = Math.min(6, 3 + Math.floor((g - 1) / 3)); let p = Object.keys(S.fatti).filter((k) => !spec[k]); for (const k of [...prossimi(8), 'r-ollie', 'r-shove', 'r-fs180', 'r-bs180', 'r-fshove', 'f-ollie', 'n-ollie']) { if (p.length >= n + 2) break; if (!p.includes(k)) p.push(k); }
+  const n = Math.min(6, 3 + Math.floor((g - 1) / 3)); let p = Object.keys(S.fatti).filter((k) => !soloSp(k)); for (const k of [...prossimi(8), 'r-ollie', 'r-shove', 'r-fs180', 'r-bs180', 'r-fshove', 'f-ollie', 'n-ollie']) { if (p.length >= n + 2) break; if (!p.includes(k)) p.push(k); }
   p.sort((a, b) => forza(a) - forza(b)); const da = Math.min(Math.max(0, p.length - n - 2), Math.round((p.length - n) * Math.min(1, (g - 1) / 12))), z = p.slice(da, da + n + 4), ks = []; while (ks.length < n) ks.push(...z.splice(Math.floor(Math.random() * z.length), 1)); return { g, ks, i: 0, giu: 0 };
 }
 V.linea = () => {
@@ -666,7 +676,7 @@ let racV = 'trick', racF = 'tutti';
 const scat = (k) => { const b = badge(k), f = fatto(k), i = icone(k), p = spec[k] ? {} : pz(k); return `<a href="#t-${k}" class="scat ${i.length > 1 ? 'tre3' : ''}" aria-label="${nome(k)}${b ? ', badge preso' : f ? ', chiuso, manca il video' : ', da chiudere'}"><span class="q"><span class="${b ? '' : f ? 'mz' : 'sp'}">${i.length > 1 ? tri(k, 44) : th(i[0], 66)}</span>${b ? `<span class="ok oro">${sv(SPUNTA, 13, 4.5)}</span>` : f ? `<span class="ok">${sv(CAM, 13, 2.6)}</span>` : vicino(k) ? `<span class="ok vc">${sv(MIRA, 14, 2.6)}</span>` : inProva(k) ? `<span class="ok pr">${sv(GIRO, 13, 2.8)}</span>` : ''}</span><strong>${nome(k)}</strong><small>${b ? breve(S.vid[k]) : f ? 'Carica il video' : vicino(k) ? 'Ci sei vicino' : inProva(k) ? 'Lo provi' : p.g && p.l ? MONDI[mondo(k)] : ''}</small></a>`; };
 function tappe() { // i momenti importanti, presi dalle date dei trick
   const F = Object.keys(S.fatti).sort((a, b) => S.fatti[a] - S.fatti[b]), primo_ = (t, f) => { const k = F.find(f); return k ? [t, nome(k), S.fatti[k], k] : null; }, flip = ['kick', 'heel', 'varial', 'tre', 'hard', 'fsflip', 'bsflip', 'bigflip', 'fsheel', 'bsheel'];
-  const v = [primo_('Il primo trick', () => true), primo_('Il primo flip', (k) => flip.includes(pz(k).i)), primo_('Il primo grind o slide', (k) => !!GRIND[pz(k).g.slice(1)]), primo_('Il primo manual', (k) => !!MAN[pz(k).g]), primo_('La prima combo', (k) => !spec[k] && combo(k)), primo_('Il primo in switch', (k) => pz(k).s === 's')];
+  const v = [primo_('Il primo trick', () => true), primo_('Il primo flip', (k) => flip.includes(pz(k).i)), primo_('Il primo grind o slide', (k) => !!GRIND[pz(k).g.slice(1)]), primo_('La prima volta in rampa', (k) => !!RAMPA[k]), primo_('Il primo manual', (k) => !!MAN[pz(k).g]), primo_('La prima combo', (k) => combo(k)), primo_('Il primo in switch', (k) => pz(k).s === 's')];
   for (const n of [10, 25, 50, 100, 150, 200]) if (F.length >= n) v.push([`${n} trick chiusi`, nome(F[n - 1]), S.fatti[F[n - 1]], F[n - 1]]);
   const vv = Object.keys(S.vid).filter(badge).sort((a, b) => S.vid[a] - S.vid[b])[0]; if (vv) v.push(['Il primo badge', nome(vv), S.vid[vv], vv]); return v.filter(Boolean).sort((a, b) => b[2] - a[2]);
 }
@@ -674,7 +684,7 @@ V.raccolta = () => {
   const x = conti(), nB = Object.keys(S.fatti).filter(badge).length, manca_ = x.tot - nB, nS = Object.keys(S.stk).length, vuole = (k) => (filtro === 'T' || mondo(k) === filtro) && (racF === 'tutti' || (racF === 'badge' ? badge(k) : racF === 'prova' ? inProva(k) : fatto(k) && !badge(k)));
   const testa = `${ind('home', 'Home')}<h1 class="go" style="margin:6px 0 14px">Raccolta</h1><div class="num"><div><div class="go">${nB}</div>badge</div><div><div class="go">${x.tot}</div>trick chiusi</div><div><div class="go">${nS}</div>sticker su 24</div></div>${manca_ ? `<p style="margin:14px 0 0">${manca_ === 1 ? 'Un trick chiuso aspetta' : `${manca_} trick chiusi aspettano`} il video per diventare badge.</p>` : ''}<div class="fasce sottili" style="margin:16px 0 0" role="group" aria-label="Che cosa vedi">${[['trick', 'Trick'], ['conquiste', 'Conquiste']].map(([k, t]) => `<button data-a="racv" data-k="${k}" aria-pressed="${racV === k}">${t}</button>`).join('')}</div>`;
   if (racV === 'trick') {
-    const nei = new Set(NODI.flatMap((n) => n.ks)), gr = GRADINI.map((G, g) => { const t = NODI.filter((n) => n.g === g).flatMap((n) => n.ks); return [G.n, t]; }); gr.push(['Speciali', Object.keys(spec)], ['Combo tue', Object.keys(S.fatti).filter((k) => !nei.has(k) && !spec[k])]);
+    const nei = new Set(NODI.flatMap((n) => n.ks)), gr = GRADINI.map((G, g) => { const t = NODI.filter((n) => n.g === g).flatMap((n) => n.ks); return [G.v ? 'Rampa: ' + G.n.toLowerCase() : G.n, t]; }); gr.push(['Speciali', specS], ['Combo tue', Object.keys(S.fatti).filter((k) => !nei.has(k) && !spec[k])]);
     const blocchi = gr.map(([t, l]) => { const v = l.filter(vuole); return v.length ? `<section class="grup"><div class="riga tra"><h2 class="st">${t}</h2><strong>${l.filter(badge).length} su ${l.length}</strong></div><div class="scatole">${v.map(scat).join('')}</div></section>` : ''; }).join('');
     return { c: 'grip', nav: 'home', h: `${testa}<div class="fasce sottili" style="margin-top:6px" role="group" aria-label="Quali trick">${[['tutti', 'Tutti'], ['prova', 'In prova'], ['video', 'Senza video'], ['badge', 'Badge']].map(([k, t]) => `<button data-a="racf" data-k="${k}" aria-pressed="${racF === k}">${t}</button>`).join('')}</div>${filtri(1, 'filtro')}${blocchi || `<p style="margin:26px 0">${racF === 'badge' ? 'Qui non hai ancora badge. Chiudi un trick, carica il video e compare il primo.' : racF === 'prova' ? 'Apri un trick e segna «Lo provo» o «Ci sono vicino»: lo ritrovi qui.' : 'Niente in sospeso: ogni trick chiuso qui ha il suo video.'}</p>`}` };
   }
@@ -695,7 +705,7 @@ V.profilo = () => {
   const mx = Math.max(1, ...mm.map((m) => m[2])), sx = Math.max(1, ...Object.values(x.st)), ul = Object.entries(S.stk).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const fuori = !window.claude?.use && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches;
   return { nav: 'home', h: `${ind('home', 'Home')}<div class="riga tra" style="align-items:flex-end"><h1 class="go" style="font-size:64px;overflow-wrap:anywhere">${esc(S.nome || 'Skater')}</h1><strong>Livello ${x.lv}</strong></div><p style="font-size:15px;margin:10px 0 18px">Si aggiorna da solo ogni volta che premi Chiuso.</p><div class="num"><div><div class="go">${x.tot}</div>trick chiusi</div><div><div class="go">${x.combo}</div>combo</div><div><div class="go">${x.giorni}</div>giorni in skate</div></div>
-<div class="quote">${'FRBM'.split('').map((w) => `<div class="${w}" style="--n:${x.w[w]}"><div class="st" style="font-size:28px">${x.w[w]}</div>${MONDI[w]}</div>`).join('')}</div>
+<div class="quote">${'FRBMV'.split('').map((w) => `<div class="${w}" style="--n:${x.w[w]}"><div class="st" style="font-size:28px">${x.w[w]}</div>${MONDI[w]}</div>`).join('')}</div>
 <h2 class="st" style="margin:22px 0 8px">Stance</h2>${Object.keys(STANCE).map((s) => `<div class="riga" style="height:30px"><span style="width:70px">${STANCE[s][0]}</span><span style="flex:1">${barra(x.st[s] / sx * 100)}</span><strong style="width:32px;text-align:right">${x.st[s]}</strong></div>`).join('')}
 <h2 class="st" style="margin:22px 0 8px">Trick al mese</h2><div class="mesi">${mm.map(([, l, n], i) => `<div>${n || ''}<i style="height:${n / mx * 88 + 2}px;${i === 7 ? 'background:var(--F)' : ''}"></i>${l}</div>`).join('')}</div>
 ${x.best ? `<a class="card riga" href="#t-${x.best}" style="margin-top:20px;text-decoration:none">${tri(x.best, 54)}<span><span style="font-size:14px">Combo migliore</span><br><strong class="st" style="font-size:22px">${nome(x.best)}</strong><br><span style="font-size:14px">${punti(x.best)} punti</span></span></a>` : ''}
@@ -797,6 +807,7 @@ const A = {
   lincambia: () => { S.lin = nuovaLinea(S.lin?.g || 1); salva(); vai(); }, linpros: () => { S.lin = nuovaLinea(S.lin.g + 1); salva(); vai(); scrollTo(0, 0); },
   piede: (k) => { S.goofy = k === '1'; const n = $('#nome')?.value; if (S.nome) salva(); vai(); if (n) $('#nome').value = n; },
   racv: (k) => { racV = k; vai(); }, racf: (k) => { racF = k; vai(); },
+  filtrov: (k) => { filtroV = k; vai(); }, linea_: (k) => { const v = k === 'V', i = NODI.findIndex((n) => !!n.v === v && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => !!n.v === v) : i; latoS = 0; if (location.hash === '#albero') { vai(); scrollTo(0, 0); verso($(`.nodo[data-k="${sel}"]`)); } else location.hash = 'albero'; },
   filtro: (k) => { filtro = k; vai(); }, nodo: (k) => { sel = +k; latoS = Math.max(0, NODI[sel].ks.findIndex((x) => !fatto(x))); vai(); }, latos: (k) => { latoS = +k; vai(); },
   stadio: (k, d) => { const era = vicino(k) ? 'vicino' : inProva(k) ? 'provo' : ''; delete S.vic[k]; S.prova = S.prova.filter((x) => x !== k); if (era !== d.d) { S.prova.push(k); if (d.d === 'vicino') S.vic[k] = Date.now(); } salva(); vai(); },
   salta: (k) => { const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
@@ -951,7 +962,7 @@ const unoSpot = (id) => spots().find((x) => x.id === id) || (O.pubblici || []).f
 const mondiDi = (sp) => new Set(sp.ost.map(([t]) => OSTACOLI[t][1]).flatMap((w) => w === 'G' ? ['F'] : [w]));
 function record(sp) { // chi ha chiuso cosa qui
   if (O.u) return O.chiusi.filter((c) => c.s === sp.id).map((c) => ({ ...c, m: c.u === O.u.id ? io() : chi(c.u) })).filter((c) => c.m); const w = mondiDi(sp);
-  return amici().flatMap((m) => Object.keys(m.F).filter((k) => w.has(mondo(k)) && pz(k).s === 'r' && sorte(sp.id + m.id + k) > .82).slice(-4).map((k) => ({ s: sp.id, u: m.id, k, v: sorte('v' + m.id + k) > .4, t: m.F[k], m })));
+  return amici().flatMap((m) => Object.keys(m.F).filter((k) => w.has(mondo(k)) && (RAMPA[k] || pz(k).s === 'r') && sorte(sp.id + m.id + k) > .82).slice(-4).map((k) => ({ s: sp.id, u: m.id, k, v: sorte('v' + m.id + k) > .4, t: m.F[k], m })));
 }
 const ritrovi = () => O.u ? O.ritrovi.filter((q) => q.f > Date.now()) : crew().prova && spots().length ? [{ id: 'finto', s: SPOT_FINTI[0].id, da: 'teo', q: new Date().setHours(18, 0, 0, 0), f: new Date().setHours(23, 59, 0, 0), chi: ['samir', 'nina'] }] : [];
 function adattiA(sp) { // incrocia quello che c'è allo spot con quello che sai fare
@@ -959,6 +970,7 @@ function adattiA(sp) { // incrocia quello che c'è allo spot con quello che sai 
   for (const [t, h] of sp.ost) {
     const w = OSTACOLI[t][1]; let l, testo;
     if (w === 'G') { const v = so.filter((k) => !pz(k).g && pz(k).s === 'r').sort((a, b) => forza(b) - forza(a)); l = h === 3 ? v.slice(-2).reverse() : h === 2 ? v.slice(Math.floor(v.length / 2)) : v; testo = 'Lo sai già: portalo qui'; }
+    else if (w === 'V') { l = NODI.filter((n) => n.v && !nodoOk(n)).map((n) => n.ks[0]).filter((k) => adatto(k)).sort((a, b) => forza(b) - forza(a)); if (h === 3) l = Object.keys(S.fatti).filter((k) => RAMPA[k]).sort((a, b) => forza(b) - forza(a)); testo = h === 3 ? 'È alto: usane uno che sai già' : 'Alla tua altezza'; }
     else if (h === 3) { l = so.filter((k) => mondo(k) === w).sort((a, b) => forza(a) - forza(b)); testo = 'È alto: usane uno che sai già'; }
     else { l = miei.filter((k) => mondo(k) === w); if (h === 2) l = [...l].sort((a, b) => forza(a) - forza(b)); testo = 'Alla tua altezza'; }
     l = l.filter((k) => !gia.has(k)).slice(0, 2); l.forEach((k) => { gia.add(k); out.push({ k, o: nomeOst([t, h]), testo }); });

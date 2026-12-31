@@ -1,10 +1,11 @@
 // Cemento: trick, albero, sticker. Tutti i contenuti dell'app stanno qui.
 // Chiave di un trick: stance-entrata  oppure  stance-entrata-ostacolo-lato-uscita
 // es. "r-kick" = kickflip regular, "r-kick-btail-b-roll" = kickflip backside tailslide su box
-const ICONE = 'roll ollie shove r5050 b5050 manual fs180 rboard bnose nmanual bs180 r50 b50 rfeeble btail kick rlip bng heel rsmith bcrook varial rcrook blip shove3 tre fsflip rover bblunt bsmith bsflip rnose hard rblunt bnb bigspin nocomply boneless fastplant handplant imposs casper primo onefoot vheel inward double laser dropin rock axle qblunt bover bfeeble bboard rng rtail rnb fmanual smanual snmanual fshove fsheel bsheel fs360 bs360 bigflip'.split(' ');
+const ICONE = 'roll ollie shove r5050 b5050 manual fs180 rboard bnose nmanual bs180 r50 b50 rfeeble btail kick rlip bng heel rsmith bcrook varial rcrook blip shove3 tre fsflip rover bblunt bsmith bsflip rnose hard rblunt bnb bigspin nocomply boneless fastplant handplant imposs casper primo onefoot vheel inward double laser dropin rock axle qblunt bover bfeeble bboard rng rtail rnb fmanual smanual snmanual fshove fsheel bsheel fs360 bs360 bigflip vpump vkickb vkickf vtail vnose vfrock vrnr v5050 v50 vfeeble vsmith vlip vng vnb vdis vair vbat vinv vplant vpivot vegg v540 v720 v900 vjudo vslash vstale vtape vcab'.split(' ');
 const FOGLIO = 'teschio occhio cobra tigre mano squalo tv fungo otto piccione polpo kickflip tre falena astro ariete cuore diamante ramen scarabeo lumaca sole switch gatto'.split(' ');
 
-const MONDI = { F: 'Flat', R: 'Rail', B: 'Box', M: 'Manual' };
+const MONDI = { F: 'Flat', R: 'Rail', B: 'Box', M: 'Manual', V: 'Rampa' };
+const RAMI = { L: 'Coping', G: 'Grind', A: 'Aria', P: 'Plant' }; // i quattro rami della rampa
 const STANCE = {
   r: ['Regular', 0, ''],
   f: ['Fakie', 1.5, 'Vai all’indietro con i piedi nella tua posizione normale.'],
@@ -72,13 +73,103 @@ const sopraIn = (s, i, g) => gira180(i, g) ? { r: 's', n: 's', f: 'r', s: 'r' }[
 const inFakie = (g, o) => o === 'bs180' && eSlide(g); // dagli slide si esce "to fakie", non "180 out"
 const pesoCombo = (s, i, g, o) => STANCE[s][1] + (i === 'ollie' ? 0 : ENTRATE[i][1]) + (PESO[g] || MAN[g][1]) + (gira180(i, g) && sopraIn(s, i, g) === 's' ? 1.5 : 0) + (inFakie(g, o) ? 1 : USCITE[o][1]);
 const SPECIALI = [
-  ['A terra', { nocomply: ['No comply', 'Il piede davanti scende a terra, quello dietro spazza il tail e la tavola ti torna sotto.'], boneless: ['Boneless', 'Prendi la tavola con la mano, piede davanti a terra, salta e rimettila sotto.'], fastplant: ['Fastplant', 'Stacca con un ollie, prendi la tavola e spingi a terra con il piede dietro.'], handplant: ['Handplant', 'Una mano sul coping, l’altra tiene la tavola: sei in verticale. Prima impara a cadere.'] }],
+  ['A terra', { nocomply: ['No comply', 'Il piede davanti scende a terra, quello dietro spazza il tail e la tavola ti torna sotto.'], boneless: ['Boneless', 'Prendi la tavola con la mano, piede davanti a terra, salta e rimettila sotto.'], fastplant: ['Fastplant', 'Stacca con un ollie, prendi la tavola e spingi a terra con il piede dietro.'],  }],
   ['Old school', { imposs: ['Impossible', 'La tavola si avvolge attorno al piede dietro, in verticale. Il piede davanti si toglie di mezzo.'], casper: ['Casper', 'Tavola capovolta in equilibrio sul tail: un piede sotto, l’altro sopra.'], primo: ['Primo', 'In piedi sulla tavola messa di taglio, sulle ruote. Peso preciso al centro.'], onefoot: ['One foot manual', 'Manual, poi stacchi il piede davanti. Prima tienilo lungo con due piedi.'] }],
   ['Flip rari', { vheel: ['Varial heel', 'Shove-it frontside più heelflip.'], inward: ['Inward heel', 'Shove-it backside più heelflip: il tallone tira dentro, la tavola gira verso di te.'], double: ['Double flip', 'Kickflip con due giri. Frusta più secca e salto più alto.'], laser: ['Laser flip', '360 shove-it frontside più heelflip. È il gemello cattivo del tre flip.'] }],
-  ['Rampa', { dropin: ['Drop in', 'Tail sul coping, piede davanti sulle viti. Butta giù il peso tutto insieme: chi esita cade.'], rock: ['Rock to fakie', 'Truck davanti oltre il coping, tavola appoggiata, poi torni giù in fakie sollevandolo.'], axle: ['Axle stall', 'Ti fermi con tutti e due i truck sul coping, poi rientri.'], qblunt: ['Blunt to fakie', 'Ruote dietro sopra il coping, tail contro la rampa. Rientri in fakie con un piccolo ollie.'] }],
 ];
 // nomi che gli skater usano davvero
 const SOPRANNOMI = { 'n-ollie': 'Nollie', 'f-bs180': 'Half cab', 'f-bsflip': 'Half cab flip', 'f-bs360': 'Full cab', 'f-fs180': 'Frontside half cab', 'f-fsflip': 'Frontside half cab flip', 'f-fs360': 'Frontside full cab' };
+
+// RAMPA. chiave: [nome, difficoltà, come si fa, icone, cosa serve prima, combo, consumo]. Frontside: petto verso il coping. Backside: schiena al coping.
+const RAMPA = {
+  'v-pump': ['Pompare', 1, 'Piega le ginocchia prima della curva e spingi mentre sali e scendi. Prendi velocità senza mai spingere a terra.', ['vpump'], []],
+  'v-kickturn-b': ['Backside kickturn', 1.3, 'Sali, alza appena il nose e gira di 180 dando la schiena al coping. Peso sul truck dietro.', ['vkickb'], ['v-pump']],
+  'v-kickturn-f': ['Frontside kickturn', 1.7, 'Come il backside, ma giri aprendo il petto verso il coping. Guarda subito in basso.', ['vkickf'], ['v-pump']],
+  'sp-dropin': ['Drop in', 2, 'Tail sul coping, piede davanti sulle viti. Butta giù il peso tutto insieme: chi esita cade.', ['dropin'], ['v-pump']],
+  'v-tail': ['Tail stall', 2.2, 'Sali in fakie, schiaccia il tail sul coping e fermati. Poi scendi come in un drop in.', ['vtail'], ['sp-dropin']],
+  'sp-rock': ['Rock to fakie', 2.2, 'Truck davanti oltre il coping, tavola appoggiata, poi torni giù in fakie sollevandolo.', ['rock'], ['v-pump']],
+  'sp-axle': ['Axle stall', 2.8, 'Ti fermi con tutti e due i truck sul coping, poi rientri girando le spalle verso la rampa.', ['axle'], ['v-kickturn-b', 'sp-dropin'], 0, '5050'],
+  'v-nose': ['Nose stall', 2.8, 'Sali dritto e appoggia il nose sul coping, peso sul piede davanti. Rientri in fakie.', ['vnose'], ['sp-rock']],
+  'v-pivot': ['Pivot', 3, 'Gira di 180 e fermati sul coping solo con il truck dietro. Poi rientri in avanti.', ['vpivot'], ['v-kickturn-b']],
+  'v-rnr-b': ['Backside rock and roll', 3.2, 'Come il rock to fakie, ma rientri con un kickturn backside invece che in fakie.', ['vrnr'], ['sp-rock', 'v-kickturn-b'], 0, 'board'],
+  'v-fakierock': ['Fakie rock', 3.4, 'Sali in fakie, giri di 180 e metti il truck davanti oltre il coping. Poi torni giù in fakie.', ['vfrock'], ['v-rnr-b']],
+  'v-slash-f': ['Frontside slash grind', 2.8, 'Curva larga sul coping con il petto verso l’alto: il truck dietro morde e passa via.', ['vslash'], ['v-kickturn-f'], 0, '50'],
+  'v-slash-b': ['Backside slash grind', 3, 'Curva larga dando la schiena al coping: il truck dietro lo morde per un attimo e rientri.', ['vslash'], ['v-kickturn-b'], 0, '50'],
+  'v-feeblefakie': ['Feeble to fakie', 3, 'Truck dietro sul coping, quello davanti oltre, tavola di traverso. Poi torni giù in fakie.', ['vfeeble'], ['sp-rock'], 0, 'feeble'],
+  'v-5050-f': ['Frontside 50-50', 3.6, 'Entra in diagonale con il petto al coping, tutti e due i truck sopra, e lascia scorrere.', ['v5050'], ['sp-axle'], 0, '5050'],
+  'v-5050-b': ['Backside 50-50', 3.4, 'Entra in diagonale con la schiena al coping. È un axle stall che scorre.', ['v5050'], ['sp-axle'], 0, '5050'],
+  'v-ollietofakie': ['Ollie to fakie', 2.8, 'Sali dritto, ollie prima del coping e atterri in fakie sulla curva. Non sporgerti indietro.', ['vair'], ['r-ollie', 'v-pump']],
+  'v-fakieollie': ['Fakie ollie', 3.2, 'Sali in fakie, pop dal tail quando la spinta finisce, e atterri in avanti.', ['vtape'], ['v-ollietofakie']],
+  'v-boneless': ['Boneless', 3.6, 'Tavola in mano, piede davanti sulla piattaforma o sulla curva, salta e rientra con i piedi sopra.', ['boneless'], ['sp-dropin']],
+  'sp-qblunt': ['Blunt to fakie', 4.2, 'Ruote dietro sopra il coping, tail contro la rampa. Rientri in fakie con un piccolo ollie.', ['qblunt'], ['sp-rock', 'v-ollietofakie'], 0, 'blunt'],
+  'v-disaster-b': ['Backside disaster', 4.4, 'Ollie backside 180 e atterri con il centro della tavola sul coping, truck dietro oltre. Alza il nose per rientrare.', ['vdis'], ['v-rnr-b', 'v-ollietofakie'], 0, 'board'],
+  'v-rnr-f': ['Frontside rock and roll', 4.8, 'Rock, poi rientri girando con il petto al coping: il truck deve ripassarlo senza agganciarsi. Molto più duro del backside.', ['vrnr'], ['v-rnr-b', 'v-kickturn-f'], 0, 'board'],
+  'v-50-f': ['Frontside 5-0', 4.4, 'Grind sul solo truck dietro, petto al coping. Nose alto, spalle parallele.', ['v50'], ['v-5050-f'], 0, '50'],
+  'v-50-b': ['Backside 5-0', 4.2, 'Grind sul solo truck dietro, schiena al coping. Peso sulla gamba dietro.', ['v50'], ['v-5050-b'], 0, '50'],
+  'v-smith-f': ['Frontside smith', 5, 'Truck dietro sul coping, quello davanti scende sotto dalla parte della rampa. Gamba davanti distesa.', ['vsmith'], ['v-50-f'], 0, 'smith'],
+  'v-smith-b': ['Backside smith', 5.8, 'Come il frontside ma dando la schiena al coping: il truck davanti punta in basso, spinto dalle dita.', ['vsmith'], ['v-50-b'], 0, 'smith'],
+  'v-feeble-b': ['Backside feeble', 4.6, 'Truck dietro che scorre sul coping, quello davanti oltre, sulla piattaforma.', ['vfeeble'], ['v-feeblefakie', 'v-5050-b'], 0, 'feeble'],
+  'v-ollie-f': ['Frontside ollie', 4.2, 'Stacchi sul bordo e giri di 180 senza mani, petto verso il coping. Le spalle partono prima.', ['vbat'], ['v-ollietofakie', 'v-kickturn-f']],
+  'v-ollie-b': ['Backside ollie', 4.4, 'Come il frontside, ma giri di schiena: per un attimo non vedi dove atterri.', ['vbat'], ['v-ollietofakie', 'v-kickturn-b']],
+  'v-air-f': ['Frontside air', 4.4, 'Giri con il petto al coping e afferri il lato delle punte con la mano dietro. Uno dei primi air da imparare.', ['ollie'], ['v-kickturn-f', 'sp-dropin']],
+  'v-air-b': ['Backside air', 4.8, 'Giri con la schiena al coping e afferri il lato dei talloni con la mano davanti.', ['ollie'], ['v-kickturn-b', 'sp-dropin']],
+  'v-texas': ['Texas plant', 4.8, 'Sali frontside, afferra il tail, piede dietro sul coping e gamba davanti distesa. Poi rientri.', ['fastplant'], ['v-boneless']],
+  'v-sweeper': ['Sweeper', 5, 'Mano sul nose, piede dietro sul coping e la tavola fa un arco davanti a te. La riporti sotto e scendi.', ['vplant'], ['v-boneless', 'v-tail']],
+  'v-disaster-f': ['Frontside disaster', 5.4, 'Ollie frontside 180 e atterri con il centro della tavola sul coping. Vedi dove atterri, ma rientrare è più duro.', ['vdis'], ['v-disaster-b', 'v-ollie-f'], 0, 'board'],
+  'v-nosepick': ['Nosepick', 5.4, 'Truck davanti sul coping, afferri il nose e salti indietro nella rampa con la tavola in mano.', ['vnose'], ['v-nose', 'sp-axle']],
+  'v-noseblunt': ['Nose blunt to fakie', 7.7, 'Nose contro la rampa e truck davanti sopra il coping. Rientri con un piccolo nollie o con la mano.', ['vnb'], ['v-nosepick', 'sp-qblunt'], 0, 'nb'],
+  'v-lipslide-f': ['Frontside lipslide', 5.8, 'Il truck dietro passa oltre il coping e scorri sul centro della tavola.', ['vlip'], ['v-disaster-f'], 0, 'lip'],
+  'v-lipslide-b': ['Backside lipslide', 5.4, 'Un disaster che scorre: truck dietro oltre, centro della tavola sul coping.', ['vlip'], ['v-disaster-b'], 0, 'lip'],
+  'v-nosegrind-f': ['Frontside nosegrind', 6.1, 'Solo il truck davanti sul coping, petto verso l’alto. Tail alto e spalle ferme.', ['vng'], ['v-5050-f', 'v-nose'], 0, 'ng'],
+  'v-nosegrind-b': ['Backside nosegrind', 6.5, 'Solo il truck davanti sul coping, schiena verso l’alto. Poi giri per rientrare.', ['vng'], ['v-5050-b', 'v-nose'], 0, 'ng'],
+  'v-tailslide-f': ['Frontside tailslide', 6.1, 'Tail sul coping e scorri. Spingi con il piede dietro, spalle aperte.', ['vtail'], ['v-tail', 'v-ollie-f'], 0, 'tail'],
+  'v-tailslide-b': ['Backside tailslide', 6.9, 'Tail sul coping dando la schiena alla piattaforma. Serve velocità e ollie sicuro.', ['vtail'], ['v-tail', 'v-ollie-b'], 0, 'tail'],
+  'v-kickfakie': ['Kickflip to fakie', 5, 'Sali dritto, kickflip prima del coping e atterri in fakie sulla curva.', ['kick'], ['v-ollietofakie', 'r-kick']],
+  'v-indy': ['Indy air', 5.4, 'Giri backside e afferri il lato delle punte, in mezzo ai piedi, con la mano dietro.', ['handplant'], ['v-air-b']],
+  'v-mute': ['Mute air', 5.8, 'Giri backside e afferri il lato delle punte con la mano davanti, vicino al piede davanti.', ['casper'], ['v-air-b']],
+  'v-lien': ['Lien air', 6.1, 'Giri frontside e afferri il lato dei talloni con la mano davanti.', ['laser'], ['v-air-f']],
+  'v-method': ['Method air', 6.1, 'Backside air con le ginocchia piegate e la tavola tirata su dietro la schiena.', ['inward'], ['v-air-b']],
+  'v-stale': ['Stalefish', 6.9, 'Giri frontside e la mano dietro passa dietro le gambe per prendere il lato dei talloni.', ['vstale'], ['v-air-f']],
+  'sp-handplant': ['Invert', 7.3, 'Una mano sul coping, l’altra tiene la tavola: sei in verticale a testa in giù. Prima impara a cadere.', ['vinv'], ['v-texas', 'v-air-b']],
+  // combo sul coping
+  'v-axle-revert': ['Axle stall, revert', 4, 'Rientri dall’axle stall e, sulla curva, fai scivolare le ruote di altri 180.', ['axle', 'vpivot'], ['sp-axle', 'v-kickturn-b'], 1, '5050'],
+  'v-5050-tail': ['Backside 50-50 to tail', 4.4, 'Fai scorrere il 50-50 e chiudi appoggiando il tail sul coping.', ['v5050', 'vtail'], ['v-5050-b', 'v-tail'], 1, '5050'],
+  'v-5050-revert': ['Frontside 50-50, revert', 4.8, 'Rientri dal grind e continui a girare fino a finire in fakie.', ['v5050', 'vpivot'], ['v-5050-f', 'v-axle-revert'], 1, '5050'],
+  'v-disaster-revert': ['Backside disaster, revert', 5.8, 'Rientri dal disaster e lasci scivolare le ruote di altri 180.', ['vdis', 'vpivot'], ['v-disaster-b', 'v-axle-revert'], 1, 'board'],
+  'v-halfcab-disaster': ['Half cab to disaster', 5.8, 'Sali in fakie, half cab e atterri con il centro della tavola sul coping.', ['bs180', 'vdis'], ['v-disaster-b', 'f-bs180', 'v-fakierock'], 1, 'board'],
+  'v-boneless-disaster': ['Boneless to disaster', 6.1, 'Boneless girando di 180 e atterri con il centro della tavola sul coping.', ['boneless', 'vdis'], ['v-boneless', 'v-disaster-b'], 1, 'board'],
+  'v-halfcab-blunt': ['Half cab to blunt', 6.9, 'Sali in fakie, half cab e ti fermi in blunt. Poi rientri in fakie.', ['bs180', 'qblunt'], ['sp-qblunt', 'f-bs180'], 1, 'blunt'],
+  'v-smith-revert': ['Frontside smith, revert', 6.9, 'Tieni il truck davanti basso fino alla fine, rientri e giri ancora di 180.', ['vsmith', 'vpivot'], ['v-smith-f', 'v-5050-revert'], 1, 'smith'],
+  'v-lien-tail': ['Lien to tail', 7.3, 'Lien air e atterri con il tail sul coping, poi lasci la presa e scendi.', ['laser', 'vtail'], ['v-lien', 'v-tail'], 1, 'tail'],
+  'v-nosegrind-revert': ['Backside nosegrind, revert', 8, 'Rientri dal nosegrind e fai scivolare le ruote di altri 180.', ['vng', 'vpivot'], ['v-nosegrind-b', 'v-axle-revert'], 1, 'ng'],
+  // flip sul coping
+  'v-kick-rock': ['Kickflip to rock', 6.9, 'Kickflip salendo e atterri in rock, truck davanti oltre il coping. Poi giù in fakie.', ['kick', 'rock'], ['v-kickfakie', 'sp-rock'], 1, 'board'],
+  'v-blunt-shove': ['Blunt, shove-it to fakie', 7.3, 'Dal blunt fai girare la tavola di 180 piatta e atterri in fakie.', ['qblunt', 'shove'], ['sp-qblunt', 'r-shove'], 1, 'blunt'],
+  'v-5050-shove': ['Frontside 50-50, shove-it out', 7.3, 'Alla fine del grind spazzi la tavola di 180 e la riprendi sulla curva.', ['v5050', 'shove'], ['v-5050-f', 'r-shove'], 1, '5050'],
+  'v-kick-axle': ['Kickflip to axle stall', 8.4, 'Kickflip di 90 e atterri con tutti e due i truck sul coping.', ['kick', 'axle'], ['v-kickfakie', 'sp-axle'], 1, '5050'],
+  'v-tailslide-shove': ['Backside tailslide, shove-it out', 8.8, 'Scorri sul tail, poi lo spingi e la tavola gira di 180 mentre rientri.', ['vtail', 'shove'], ['v-tailslide-b', 'r-shove'], 1, 'tail'],
+  'v-blunt-kick': ['Blunt, kickflip to fakie', 9.2, 'Dal blunt pop, kickflip e atterri in fakie sotto il coping. Il pop deve portarti dentro la rampa.', ['qblunt', 'kick'], ['sp-qblunt', 'v-kickfakie'], 1, 'blunt'],
+  'v-kick-disaster': ['Kickflip to backside disaster', 9.6, 'Backside flip e atterri con il centro della tavola sul coping.', ['kick', 'vdis'], ['v-disaster-b', 'v-kickfakie'], 1, 'board'],
+  'v-blunt-heel': ['Blunt, heelflip to fakie', 9.9, 'Come con il kickflip, ma il piede davanti esce dalle punte.', ['qblunt', 'heel'], ['sp-qblunt', 'r-heel', 'v-kickfakie'], 1, 'blunt'],
+  'v-bigspin-disaster': ['Bigspin to disaster', 10.7, 'La tavola fa 360, tu 180, e atterri con il centro sul coping.', ['bigspin', 'vdis'], ['v-disaster-b', 'r-bigspin'], 1, 'board'],
+  'v-kick-blunt': ['Kickflip to blunt', 11.5, 'Kickflip salendo e atterri già in blunt. Serve altezza.', ['kick', 'qblunt'], ['sp-qblunt', 'v-kick-rock'], 1, 'blunt'],
+  'v-kick-indy': ['Kickflip indy', 11.8, 'Kickflip in aria e lo prendi con la mano dietro sul lato delle punte.', ['kick', 'handplant'], ['v-indy', 'v-kickfakie'], 1],
+  'v-blunt-tre': ['Blunt, tre flip to fakie', 13.7, 'Dal blunt spazzi un tre flip intero e lo riprendi sulla curva.', ['qblunt', 'tre'], ['v-blunt-kick', 'r-tre'], 1, 'blunt'],
+  // vert
+  'v-crail': ['Crailslide', 8.4, 'Frontside tailslide con la mano dietro che afferra il nose.', ['vtail'], ['v-tailslide-f', 'v-air-f'], 0, 'tail'],
+  'v-bluntslide-b': ['Backside bluntslide', 9.6, 'Dal blunt fai scorrere la tavola lungo il coping, poi rientri con un piccolo ollie.', ['vslash'], ['sp-qblunt', 'v-lipslide-b'], 0, 'blunt'],
+  'v-judo': ['Judo air', 8.4, 'Backside air, stacchi il piede davanti e lo lanci in avanti.', ['vjudo'], ['v-air-b']],
+  'v-airwalk': ['Airwalk', 9.2, 'Mano sul nose, tutti e due i piedi via dalla tavola: uno avanti e uno indietro.', ['vair'], ['v-judo']],
+  'v-cab': ['Caballerial', 9.6, 'Parti in fakie e giri di 360 in ollie, senza mani.', ['vcab'], ['v-fakieollie', 'v-ollie-b']],
+  'v-madonna': ['Madonna', 10.3, 'Lien to tail con il piede davanti tolto e calciato dietro la tavola.', ['v720'], ['v-lien-tail', 'v-judo'], 0, 'tail'],
+  'v-540': ['McTwist', 13.5, 'Un giro e mezzo backside con la presa mute, a testa in giù a metà giro.', ['v540'], ['v-mute', 'v-cab']],
+  'v-720': ['720', 18.3, 'Due giri completi in aria.', ['v720'], ['v-540']],
+  'v-900': ['900', 20, 'Due giri e mezzo. Il primo a chiuderlo in gara è stato Tony Hawk, nel 1999.', ['v900'], ['v-720']],
+  'v-invert-f': ['Frontside invert', 9.6, 'Verticale sul coping entrando con il petto verso l’alto.', ['vinv'], ['sp-handplant', 'v-air-f']],
+  'v-eggplant': ['Eggplant', 9.6, 'Invert con la mano davanti a terra e la presa indy con quella dietro.', ['vegg'], ['sp-handplant', 'v-indy']],
+  'v-andrecht': ['Andrecht', 9.9, 'Invert con la presa sul lato dei talloni, come in un backside air.', ['vplant'], ['sp-handplant']],
+  'v-miller': ['Miller flip', 12.2, 'Frontside invert che continua fino a 360: scendi in fakie.', ['v540'], ['v-invert-f']],
+};
 
 // ALBERO. Si legge dal basso. Prima i gradini dei trick, poi quelli delle combo.
 // Nei gradini dei trick ogni colonna è un mondo; "x" = un trick solo, "r5050" = grind con i due lati.
@@ -95,16 +186,27 @@ const GRADINI = [
   { n: 'Dentro e fuori', d: 'Due flip nella stessa combo', c: `kick manual  kick, kick btail b bs180, kick r5050 b bs180, kick bnose f shove, heel manual  shove, kick b5050 f kick, kick rfeeble f bs180, heel btail f shove, kick nmanual  kick, kick bcrook f shove, kick rboard f bigspin, varial manual  bs180, kick bng b kick, heel manual  heel, kick rlip b bigspin, heel bnose f kick, tre manual  shove, kick bsmith f kick, kick r50 f kick, tre b5050 f shove, tre nmanual  shove, kick btail b bigspin` },
   { n: 'Al contrario', d: 'Le stesse cose in nollie, fakie e switch', c: `n-ollie bnose f roll, n-ollie manual  shove, s-ollie b5050 f roll, s-ollie rboard f roll, f-ollie bnose b roll, n-kick manual  roll, n-ollie rboard b roll, n-ollie bcrook f roll, f-kick nmanual  roll, s-ollie btail b roll, s-ollie r5050 b roll, s-kick b5050 f roll, s-kick manual  roll, n-heel bnose b roll, s-kick rboard f roll, n-kick btail f roll, n-kick nmanual  roll, s-kick btail b roll, n-kick rlip b roll, f-kick b50 b roll, s-heel manual  roll, s-tre manual  roll` },
   { n: 'Leggenda', d: 'Roba da video part', c: `tre bnose f roll, bigspin rboard f roll, hard manual  roll, tre b50 f roll, tre rlip b roll, tre btail b roll, fsflip manual  kick, kick rover f roll, tre bcrook f roll, bsflip bng b roll, kick rblunt b roll, kick bblunt b kick, tre manual  tre, hard b5050 f kick, s-kick btail b kick, tre rboard f bigspin, n-tre nmanual  kick, s-tre bnose f roll, tre rblunt b shove, tre bnb b bigspin, n-hard nmanual  tre, tre bblunt f tre` },
+  // seconda linea: la rampa. Rami: L coping, G grind e slide, A aria, P plant. Un array = lo stesso trick nei due lati
+  { v: 1, n: 'Prime curve', d: 'Pompare, drop in e primi stall', tronco: ['v-pump', 'v-kickturn-b', 'v-kickturn-f', 'sp-dropin', 'v-tail', 'sp-rock', 'sp-axle'] },
+  { v: 1, n: 'Sul coping', d: 'Rock and roll e primi grind', L: ['v-nose', 'v-pivot', 'v-rnr-b', 'v-fakierock'], G: ['v-slash', 'v-feeblefakie', 'v-5050'], A: ['v-ollietofakie', 'v-fakieollie'], P: ['v-boneless'] },
+  { v: 1, n: 'Si gira', d: 'Blunt, disaster e primi air', L: ['sp-qblunt', 'v-disaster-b', 'v-rnr-f'], G: ['v-50', 'v-feeble-b', 'v-smith'], A: ['v-ollie', 'v-air'], P: ['v-texas', 'v-sweeper'] },
+  { v: 1, n: 'Si vola', d: 'Grab, slide sul coping e invert', L: ['v-disaster-f', 'v-nosepick', 'v-noseblunt'], G: ['v-lipslide', 'v-nosegrind', 'v-tailslide'], A: ['v-kickfakie', 'v-indy', 'v-mute', 'v-lien', 'v-method', 'v-stale'], P: ['sp-handplant'] },
+  { v: 1, n: 'Combo in rampa', d: 'Due trick nella stessa salita', cv: 'LL axle-revert, GL 5050-tail, GG 5050-revert, LL disaster-revert, AL halfcab-disaster, PL boneless-disaster, AL halfcab-blunt, GG smith-revert, AL lien-tail, GG nosegrind-revert' },
+  { v: 1, n: 'Flip sul coping', d: 'Flippi e atterri sul bordo', cv: 'AL kick-rock, LA blunt-shove, GA 5050-shove, AL kick-axle, GA tailslide-shove, LA blunt-kick, AL kick-disaster, LA blunt-heel, AL bigspin-disaster, AL kick-blunt, AA kick-indy, LA blunt-tre' },
+  { v: 1, n: 'Vert', d: 'Roba da leggende', L: ['v-madonna'], G: ['v-crail', 'v-bluntslide-b'], A: ['v-judo', 'v-airwalk', 'v-cab', 'v-540', 'v-720', 'v-900'], P: ['v-invert-f', 'v-eggplant', 'v-andrecht', 'v-miller'] },
 ];
 const RH = 138, NODI = [];
 const ORDINI = ['FRBM', 'FRBM', 'RFMB', 'BMFR', 'MBRF', 'RFBM'], POSTI = [52, 148, 242, 338];
 GRADINI.forEach((G, g) => {
-  const X = G.X = { F: [195], R: [195], B: [195], M: [195] }; // dove passa ogni ramo, riga per riga
-  const metti = (r, w, x, ks, t, extra) => NODI.push({ g, r, w, x, ks, t, ...extra });
+  const RR = G.v ? 'LGAP' : 'FRBM', tr_ = (s) => G.v ? [...s].map((c) => RR['FRBM'.indexOf(c)]).join('') : s, X = G.X = Object.fromEntries([...RR].map((w) => [w, [195]])); // dove passa ogni ramo, riga per riga
+  const metti = (r, w, x, ks, t, extra) => NODI.push({ g, r, w, x, ks, t, ...(G.v ? { v: 1 } : {}), ...extra });
   const coppia = (a, sx) => { for (const w in X) X[w].push(a.includes(w) === sx ? 100 : 290); };
   if (G.tronco) {
-    const T = G.tronco; metti(1, 'FRBM', 195, [T[0]], ENTRATE.ollie[0]); for (const w in X) X[w].push(195);
-    for (let i = 1; i < T.length; i += 2) { const r = (i + 3) / 2, a = ['FB', 'FM', 'FR'][(r - 2) % 3]; coppia(a, r % 2 === 0); [T[i], T[i + 1]].forEach((k, q) => metti(r, 'F', q ? 290 : 100, [k])); }
+    const T = G.tronco; metti(1, RR, 195, [T[0]], G.v ? '' : ENTRATE.ollie[0]); for (const w in X) X[w].push(195);
+    for (let i = 1; i < T.length; i += 2) { const r = (i + 3) / 2, a = tr_(['FB', 'FM', 'FR'][(r - 2) % 3]); coppia(a, r % 2 === 0); [T[i], T[i + 1]].forEach((k, q) => metti(r, G.v ? a[0] : 'F', q ? 290 : 100, [k])); }
+  } else if (G.cv) { // combo in rampa: "rami chiave", già in ordine di difficoltà
+    const L = G.cv.split(', ').map((q) => { const [w, k] = q.split(' '); return [w, 'v-' + k]; });
+    for (let r = 1; L.length; r++) { const a = L.shift(), b = L.shift(), sx = (r + (r >> 2)) % 2 === 0; coppia(a[0], sx); metti(r, a[0], sx ? 100 : 290, [a[1]], '', { combo: true }); if (b) metti(r, b[0], sx ? 290 : 100, [b[1]], '', { combo: true }); }
   } else if (G.c) {
     const L = G.c.split(',').map((q) => { let [i, o, l, u] = q.trim().replace(/ {2}/, ' - ').split(' '); if (l === '-') l = ''; if (!i.includes('-')) i = 'r-' + i; return [i, o, l, u].join('-'); });
     const peso = (k) => { const [s, i, o, , u] = k.split('-'); return pesoCombo(s, i, o, u); }; L.sort((a, b) => peso(a) - peso(b)); // dalla più facile
@@ -114,13 +216,14 @@ GRADINI.forEach((G, g) => {
       coppia('F' + m(a), sx); metti(r, 'F' + m(a), sx ? 100 : 290, [a], '', { combo: true }); if (b) metti(r, 'F' + m(b), sx ? 290 : 100, [b], '', { combo: true });
     }
   } else {
-    const n = Math.max(...'FRBM'.split('').map((w) => G[w].length));
-    'FRBM'.split('').forEach((w) => { const x = POSTI[ORDINI[g].indexOf(w)]; for (let i = 0; i < n; i++) X[w].push(x);
+    const n = Math.max(...[...RR].map((w) => G[w].length));
+    [...RR].forEach((w) => { const x = POSTI[G.v ? ['GLAP', 'LGPA', 'GLAP', '', '', 'LGAP'][g - 13].indexOf(w) : ORDINI[g].indexOf(w)]; for (let i = 0; i < n; i++) X[w].push(x);
       G[w].forEach((k, i) => { const r = 1 + Math.round(i * (n - 1) / Math.max(1, G[w].length - 1)), lo = w.toLowerCase();
-        if (w === 'F') metti(r, w, x, [k]); else if (w === 'M') { const [s, q] = k.split('-'); metti(r, w, x, [`${s}-ollie-${q}--roll`], '', { ic: ({ f: { manual: 'fmanual' }, s: { manual: 'smanual', nmanual: 'snmanual' } }[s] || {})[q] || q }); }
+        if (G.v) metti(r, w, x, RAMPA[k] ? [k] : [k + '-f', k + '-b'], RAMPA[k] ? '' : RAMPA[k + '-f'][0].replace('Frontside ', '').replace(/^./, (c) => c.toUpperCase()));
+        else if (w === 'F') metti(r, w, x, [k]); else if (w === 'M') { const [s, q] = k.split('-'); metti(r, w, x, [`${s}-ollie-${q}--roll`], '', { ic: ({ f: { manual: 'fmanual' }, s: { manual: 'smanual', nmanual: 'snmanual' } }[s] || {})[q] || q }); }
         else metti(r, w, x, ['f', 'b'].map((l) => `r-ollie-${lo}${k}-${l}-roll`), GRIND[k][0]); }); });
   }
-  G.righe = X.F.length - 1; for (const w in X) X[w].push(195);
+  G.righe = X[RR[0]].length - 1; for (const w in X) X[w].push(195);
 });
 NODI.sort((a, b) => a.g - b.g || a.r - b.r);
 
@@ -175,12 +278,12 @@ const TIPI = {
 };
 // skater finti per provare la crew. g = fin dove arriva, combo = gradini di combo, w = dove preferisce, r = trick a settimana, ora = questa settimana, ob = obiettivi [settimana, mese]
 const FINTI = [
-  { n: 'Teo', c: '#6C97FF', g: 4, combo: 3, w: 'RF', r: 4, ora: 5, ob: [['trick', 1], ['combo', 1]], t: { legno: 2, graf: 6, col: 4, ruote: 1, truck: 1 }, sk: ['cobra', 'otto', 'astro'] },
-  { n: 'Giulia', c: '#FF7D93', g: 4, combo: 4, w: 'BM', r: 4, ora: 4, ob: [['combo', 0], ['punti', 1]], t: { legno: 1, graf: 7, col: 0, ruote: 3, truck: 5, scritta: 'Giulia', colS: 4 }, sk: ['occhio', 'cuore'] },
+  { n: 'Teo', v: 1, c: '#6C97FF', g: 4, combo: 3, w: 'RF', r: 4, ora: 5, ob: [['trick', 1], ['combo', 1]], t: { legno: 2, graf: 6, col: 4, ruote: 1, truck: 1 }, sk: ['cobra', 'otto', 'astro'] },
+  { n: 'Giulia', v: 2, c: '#FF7D93', g: 4, combo: 4, w: 'BM', r: 4, ora: 4, ob: [['combo', 0], ['punti', 1]], t: { legno: 1, graf: 7, col: 0, ruote: 3, truck: 5, scritta: 'Giulia', colS: 4 }, sk: ['occhio', 'cuore'] },
   { n: 'Samir', c: '#35BE9B', g: 3, combo: 2, w: 'F', r: 3, ora: 3, ob: [['k', 1], ['trick', 1]], t: { legno: 3, graf: 5, col: 4, ruote: 2, truck: 2 }, sk: ['tigre', 'mano', 'tv'] },
-  { n: 'Nina', c: '#F2BD2C', g: 1, combo: 0, w: 'F', r: 1, ora: 2, ob: [['giorni', 1], ['k', 0]], t: { legno: 0, graf: 3, col: 9, ruote: 1 }, sk: ['fungo'] },
-  { n: 'Marta', c: '#B78BFF', g: 2, combo: 1, w: 'MB', r: 2, ora: 1, ob: [['k', 0], ['giorni', 1]], t: { legno: 5, graf: 8, col: 9, ruote: 4, truck: 1 }, sk: ['polpo', 'falena'] },
-  { n: 'Dario', c: '#C9C2B4', g: 5, combo: 6, w: 'RB', r: 4, ora: 3, ob: [['punti', 0], ['combo', 2]], t: { legno: 4, graf: 9, col: 0, ruote: 2, truck: 6 }, sk: ['teschio', 'ariete', 'squalo', 'diamante'] },
+  { n: 'Nina', v: 0, c: '#F2BD2C', g: 1, combo: 0, w: 'F', r: 1, ora: 2, ob: [['giorni', 1], ['k', 0]], t: { legno: 0, graf: 3, col: 9, ruote: 1 }, sk: ['fungo'] },
+  { n: 'Marta', v: 4, c: '#B78BFF', g: 2, combo: 1, w: 'MB', r: 2, ora: 1, ob: [['k', 0], ['giorni', 1]], t: { legno: 5, graf: 8, col: 9, ruote: 4, truck: 1 }, sk: ['polpo', 'falena'] },
+  { n: 'Dario', v: 3, c: '#C9C2B4', g: 5, combo: 6, w: 'RB', r: 4, ora: 3, ob: [['punti', 0], ['combo', 2]], t: { legno: 4, graf: 9, col: 0, ruote: 2, truck: 6 }, sk: ['teschio', 'ariete', 'squalo', 'diamante'] },
   { n: 'Zoe', c: '#4FD0E0', pari: true, g: 5, combo: 6, w: 'FRBM', r: 2, ora: 1, ob: [['trick', 1], ['trick', 0]], t: { legno: 0, graf: 2, col: 6, ruote: 1 }, sk: ['gatto'] }, // sempre alla tua altezza
 ];
 // Database online. La chiave è pubblica per natura: chi può leggere o scrivere cosa è deciso dalle regole in supabase/.
@@ -188,14 +291,14 @@ const ONLINE = { url: 'https://wdvrttbclnwilgmrqdpn.supabase.co', aperto: true, 
 // SPOT: cosa ci si può trovare [nome, mondo dei trick, disegno]. G = si salta
 const OSTACOLI = {
   box: ['Box', 'B', '<path d="M3 9H21V18H3Z" fill="currentColor"/>'], rail: ['Rail', 'R', '<path d="M2 9H22M6 9V18M18 9V18"/>'], pad: ['Manual pad', 'M', '<path d="M2 18V14H22V18Z" fill="currentColor"/>'],
-  gradini: ['Gradini', 'G', '<path d="M3 5H8V10H13V15H18V20H22"/>'], gap: ['Gap', 'G', '<path d="M2 10H8V20M22 10H16V20M8 6C10 3 14 3 16 6"/>'], bank: ['Bank', 'F', '<path d="M2 19H22L22 7Z"/>'], piano: ['Piano liscio', 'F', '<path d="M2 17H22M7 12H17"/>'],
+  gradini: ['Gradini', 'G', '<path d="M3 5H8V10H13V15H18V20H22"/>'], gap: ['Gap', 'G', '<path d="M2 10H8V20M22 10H16V20M8 6C10 3 14 3 16 6"/>'], bank: ['Bank', 'F', '<path d="M2 19H22L22 7Z"/>'], quarter: ['Quarter', 'V', '<path d="M3 19H21V5C20 13 13 18 3 19Z" fill="currentColor"/>'], bowl: ['Bowl', 'V', '<path d="M2 7C3 16 8 19 12 19S21 16 22 7M2 7H22"/>'], piano: ['Piano liscio', 'F', '<path d="M2 17H22M7 12H17"/>'],
 };
 // spot di prova: posti veri e foto libere da Wikimedia Commons; trick, ritrovi e gente sono inventati
 const SPOT_FINTI = [
-  { id: 'finto1', nome: "Maloof Skatepark", zona: "Washington", note: "Manual pad larghi e bassi, buoni per iniziare.", lat: null, lon: null, ost: [['pad', 1], ['box', 1], ['bank', 2]], fondo: 1, luce: null, cac: null, cop: 'img/spot-1.webp', cred: ["Hiersgarr", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Maloof_Skatepark_2.jpg", "https://creativecommons.org/licenses/by-sa/4.0"] },
-  { id: 'finto2', nome: "Azzano San Paolo", zona: "Bergamo", note: "", lat: null, lon: null, ost: [['bank', 2], ['box', 1], ['piano', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-2.webp', cred: ["Luigi Chiesa", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Azzano_San_Paolo_skatepark.jpg", "https://creativecommons.org/licenses/by/3.0"] },
-  { id: 'finto3', nome: "Skatepark di Massy", zona: "Vicino a Parigi", note: "Rail bassi lungo tutto il bordo.", lat: null, lon: null, ost: [['rail', 1], ['box', 1], ['bank', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-3.webp', cred: ["Marianne Casamance", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Skate_park_de_Massy.jpg", "https://creativecommons.org/licenses/by-sa/3.0"] },
+  { id: 'finto1', nome: "Maloof Skatepark", zona: "Washington", note: "Manual pad larghi e bassi, buoni per iniziare.", lat: null, lon: null, ost: [['pad', 1], ['box', 1], ['quarter', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-1.webp', cred: ["Hiersgarr", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Maloof_Skatepark_2.jpg", "https://creativecommons.org/licenses/by-sa/4.0"] },
+  { id: 'finto2', nome: "Azzano San Paolo", zona: "Bergamo", note: "", lat: null, lon: null, ost: [['quarter', 2], ['box', 1], ['bank', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-2.webp', cred: ["Luigi Chiesa", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Azzano_San_Paolo_skatepark.jpg", "https://creativecommons.org/licenses/by/3.0"] },
+  { id: 'finto3', nome: "Skatepark di Massy", zona: "Vicino a Parigi", note: "Rail bassi lungo tutto il bordo.", lat: null, lon: null, ost: [['rail', 1], ['box', 1], ['quarter', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-3.webp', cred: ["Marianne Casamance", "CC BY-SA 3.0", "https://commons.wikimedia.org/wiki/File:Skate_park_de_Massy.jpg", "https://creativecommons.org/licenses/by-sa/3.0"] },
   { id: 'finto4', nome: "Lingnerallee", zona: "Dresda", note: "", lat: null, lon: null, ost: [['box', 1], ['bank', 1], ['rail', 2], ['piano', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-4.webp', cred: ["Albrecht Voß", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Dresden,_Lingnerallee,_Skatepark,_17.6.2.40-060705.jpg", "https://creativecommons.org/licenses/by-sa/4.0"] },
-  { id: 'finto5', nome: "Hafenpark", zona: "Francoforte", note: "Tutto curve e dossi, sul fiume.", lat: null, lon: null, ost: [['bank', 2], ['piano', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-5.webp', cred: ["Simsalabimbam", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Hafenpark-2016-Skatepark-Ffm-260.jpg", "https://creativecommons.org/licenses/by-sa/4.0"] },
-  { id: 'finto6', nome: "Kesselbrink", zona: "Bielefeld", note: "", lat: null, lon: null, ost: [['bank', 1], ['box', 2], ['gradini', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-6.webp', cred: ["Zefram", "CC BY 2.0 de", "https://commons.wikimedia.org/wiki/File:Bielefeld_Kesselbrink_Skatepark.jpg", "https://creativecommons.org/licenses/by/2.0/de/deed.en"] },
+  { id: 'finto5', nome: "Hafenpark", zona: "Francoforte", note: "Tutto curve e dossi, sul fiume.", lat: null, lon: null, ost: [['bowl', 2], ['bank', 1], ['piano', 1]], fondo: 1, luce: null, cac: null, cop: 'img/spot-5.webp', cred: ["Simsalabimbam", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Hafenpark-2016-Skatepark-Ffm-260.jpg", "https://creativecommons.org/licenses/by-sa/4.0"] },
+  { id: 'finto6', nome: "Kesselbrink", zona: "Bielefeld", note: "", lat: null, lon: null, ost: [['quarter', 2], ['bank', 1], ['box', 2]], fondo: 1, luce: null, cac: null, cop: 'img/spot-6.webp', cred: ["Zefram", "CC BY 2.0 de", "https://commons.wikimedia.org/wiki/File:Bielefeld_Kesselbrink_Skatepark.jpg", "https://creativecommons.org/licenses/by/2.0/de/deed.en"] },
 ];

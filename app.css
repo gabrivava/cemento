@@ -1,4 +1,4 @@
-:root{color-scheme:light;--k:#161412;--w:#fff;--F:#C4450C;--R:#2450E0;--B:#B8173F;--M:#0B6E5F;--S:#4A4641;--osso:#E9E1CF;--gy:#5B5751;--su:env(safe-area-inset-top,0px);--giu:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light;--k:#161412;--w:#fff;--F:#C4450C;--R:#2450E0;--B:#B8173F;--M:#0B6E5F;--S:#4A4641;--V:#6A3FB5;--osso:#E9E1CF;--gy:#5B5751;--su:env(safe-area-inset-top,0px);--giu:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:#161517}
 body{margin:0;color:var(--k);font:500 16px/1.35 Archivo,Arial,sans-serif;font-stretch:86%;-webkit-text-size-adjust:100%;overflow-x:clip;overscroll-behavior-y:none}
@@ -13,7 +13,7 @@ h1,h2,h3,p{margin:0}
 .go{font-family:'Grenze Gotisch',Georgia,serif;font-weight:800;font-stretch:100%;line-height:.92;font-size:56px}
 .st{font-family:Archivo,'Arial Narrow',sans-serif;font-stretch:62%;font-weight:900;word-spacing:.12em;line-height:.95;font-size:27px}
 .th,.sk{display:block;flex:none;width:var(--z);height:var(--z);background-repeat:no-repeat}
-.th{background-image:url(img/th.webp);background-size:calc(var(--z)*8) calc(var(--z)*9);background-position:calc(var(--x)*var(--z)*-1) calc(var(--y)*var(--z)*-1)}
+.th{background-image:url(img/th.webp);background-size:calc(var(--z)*8) calc(var(--z)*12);background-position:calc(var(--x)*var(--z)*-1) calc(var(--y)*var(--z)*-1)}
 .sk{background-image:url(img/sheet.webp);background-size:calc(var(--z)*6) calc(var(--z)*4);background-position:calc(var(--x)*var(--z)*-1) calc(var(--y)*var(--z)*-1)}
 .riga{display:flex;align-items:center;gap:10px}.tra{justify-content:space-between}.tri{display:flex}
 .b{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 18px;border:2px solid var(--k);border-radius:6px;background:var(--k);color:var(--w);font-weight:700;text-decoration:none;flex:1}
@@ -23,7 +23,7 @@ h1,h2,h3,p{margin:0}
 .ind{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:700;text-decoration:none;background:none;border:0;padding:0}
 .card{background:var(--w);color:var(--k);border-radius:14px;padding:14px 16px}
 .et{display:inline-flex;align-items:center;gap:5px;border-radius:4px;padding:3px 9px 3px 6px;font-size:14px;font-weight:700;color:var(--w)}
-.F{background:var(--F)}.R{background:var(--R)}.B{background:var(--B)}.M{background:var(--M)}.S{background:var(--S)}
+.F{background:var(--F)}.R{background:var(--R)}.B{background:var(--B)}.M{background:var(--M)}.S{background:var(--S)}.V{background:var(--V)}
 .bar{height:8px;border-radius:4px;background:rgba(22,20,18,.2);overflow:hidden}.bar i{display:block;height:100%;background:var(--k);border-radius:4px}
 nav{position:fixed;z-index:20;left:50%;transform:translateX(-50%);width:min(456px,calc(100% - 24px));bottom:calc(var(--giu)*.7 + 12px);height:64px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 3px;border-radius:14px;background:var(--k);box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .grip~nav,.nero~nav{background:#322f33}
@@ -153,3 +153,5 @@ nav a[aria-current]{background:var(--w);color:var(--k);font-weight:800}
 .provab~.cima{top:calc(var(--su) + 56px);margin-top:0}.provab{position:sticky;top:0;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:calc(var(--su)*-1 - 18px) -16px 14px;padding:calc(var(--su) + 6px) 8px 6px 16px;background:#F2BD2C;color:#161412;font-size:14px}.provab button{min-height:44px;padding:0 16px;border:2px solid #161412;border-radius:8px;background:none;font-weight:800}
 .gal.piccola span{width:140px}.gal.piccola img{width:140px;height:112px}.gal.piccola .copri{position:static;display:flex;align-items:center;justify-content:center;width:100%;height:auto;min-height:44px;border-radius:8px;background:none;color:inherit;font-size:14px;font-weight:700}
 .provab~.testata{margin-top:-14px}
+.linee{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.linee>*{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0;border:2px solid transparent;border-radius:8px;background:none;color:#fff;font-size:14px;font-weight:700;text-decoration:none}.linee button{border-color:#fff;font-size:15px;font-weight:800}.linee button[aria-pressed=true]{background:#fff;color:#161412}.linee a{background:#2b2a2d;font-size:clamp(12.5px,3.5vw,14px)}
+.filtri.sei{grid-template-columns:repeat(6,1fr)}.filtri.sei svg{display:none}.filtri.sei button{font-size:clamp(12px,3.6vw,14px)}
