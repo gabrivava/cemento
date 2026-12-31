@@ -792,7 +792,8 @@ const verso = (e) => { if (!e) return; const s = e.closest('.grad') || e; scroll
 /* ---------- giro delle pagine ---------- */
 let ora = '';
 /* ---------- menu: una ruota sotto il pollice, le strisce entrano dal lato ---------- */
-const VOCI = { home: ['#F2762B', 'cuore'], albero: ['#6C97FF', 'kickflip'], combo: ['#F2BD2C', 'tre'], sfide: ['#FF7D93', 'otto'], spot: ['#35BE9B', 'piccione'], crew: ['#B98CFF', 'teschio'], tavola: ['#4FD0E0', 'tigre'] };
+const VOCI = { home: ['#D9CFB8', 'cuore'], S: ['#F2762B', 'kickflip'], V: ['#B98CFF', 'dropin'], combo: ['#F2BD2C', 'tre'], sfide: ['#FF7D93', 'otto'], spot: ['#35BE9B', 'piccione'], crew: ['#6C97FF', 'teschio'], tavola: ['#4FD0E0', 'tigre'] };
+const vociMenu = () => NAV.flatMap(([h, t]) => h === 'albero' ? [['S', 'Street'], ['V', 'Rampa']].map(([l, n]) => ({ h, v: l, t: n, sotto: 'I trick', az: `data-a="mondo_" data-k="${l}"`, qui: qui_ === 'albero' && S.linea === l })) : [{ h, v: h, t, sotto: '', az: '', qui: h === qui_ }]);
 const novita = { crew: () => O.duelli.some((d) => d.stato === 'attesa' && !d.mia && !esito(d)), spot: () => O.u && ritrovi().some((q) => q.da !== O.u.id && !q.chi.includes(O.u.id)) };
 let qui_ = 'home', menuSu = false, menuT = 0;
 const RUOTA = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F2762B" stroke="#161412" stroke-width="4"/><path d="M32 7A25 25 0 0 1 54 20M32 57A25 25 0 0 1 10 44" fill="none" stroke="#161412" stroke-width="3" stroke-linecap="round" opacity=".45"/><circle cx="32" cy="32" r="15" fill="#f7f3ea" stroke="#161412" stroke-width="4"/><g fill="#161412"><circle cx="32" cy="32" r="4.500"/><circle cx="32" cy="22.500" r="2.200"/><circle cx="40.200" cy="27.200" r="2.200"/><circle cx="40.200" cy="36.800" r="2.200"/><circle cx="32" cy="41.500" r="2.200"/><circle cx="23.800" cy="36.800" r="2.200"/><circle cx="23.800" cy="27.200" r="2.200"/></g></svg>';
@@ -803,7 +804,7 @@ function ruotaMenu() { // il tasto: si aggiorna senza rifarlo, così l'animazion
 }
 function apriMenu() {
   const m = $('#menu'), x = conti(), n = tele.length; clearTimeout(menuT); menuSu = true;
-  m.innerHTML = `<button class="buio" data-a="menu" tabindex="-1" aria-label="Chiudi il menu"></button><div class="corsia"><a class="testaM" href="#profilo"><strong class="go">${esc(S.nome || 'Cemento')}</strong><span>Livello ${x.lv}, profilo e impostazioni</span></a>${NAV.map(([h, t], i) => `<a class="voceM ${h === qui_ ? 'qui' : ''}" href="#${h}" style="--c:${VOCI[h][0]};--i:${i}" ${h === qui_ ? 'aria-current="page"' : ''}><span class="fondoM"><i class="spra"></i></span>${sk(VOCI[h][1], 62)}<strong class="go">${t}</strong>${novita[h]?.() ? '<b class="punto"></b>' : ''}${h === qui_ ? '<span class="nastro">Sei qui</span>' : ''}</a>`).join('')}<div class="passaM" aria-hidden="true">${tavola(66, false)}</div></div>`;
+  m.innerHTML = `<button class="buio" data-a="menu" tabindex="-1" aria-label="Chiudi il menu"></button><div class="corsia"><a class="testaM" href="#profilo"><strong class="go">${esc(S.nome || 'Cemento')}</strong><span>Livello ${x.lv}, profilo e impostazioni</span></a>${vociMenu().map(({ h, v, t, sotto, az, qui }, i) => `<a class="voceM ${qui ? 'qui' : ''}" href="#${h}" ${az} style="--c:${VOCI[v][0]};--i:${i}" ${qui ? 'aria-current="page"' : ''}><span class="fondoM"><i class="spra"></i></span>${v === 'V' ? th(VOCI[v][1], 58) : sk(VOCI[v][1], 58)}<strong class="go">${t}</strong>${sotto && !qui ? `<small>${sotto}</small>` : ''}${novita[h]?.() ? '<b class="punto"></b>' : ''}${qui ? '<span class="nastro">Sei qui</span>' : ''}</a>`).join('')}<div class="passaM" aria-hidden="true">${tavola(66, false)}</div></div>`;
   m.hidden = false; m.className = 'tendina entra'; app.inert = true; document.documentElement.classList.add('fermo_'); nav.classList.add('su'); pitture(); ruotaMenu(); navigator.vibrate?.(12);
   menuT = setTimeout(() => { m.classList.remove('entra'); $('.passaM', m)?.remove(); tele.length = Math.min(tele.length, n); }, 1150);
 }
@@ -908,6 +909,7 @@ const A = {
   filtro: (k) => { filtro = k; vai(); }, chiudit: () => chiudiScheda(), nodo: (k) => { if (schedaA && sel === +k) return chiudiScheda(); schedaA = true; sel = +k; latoS = Math.max(0, NODI[sel].ks.findIndex((x) => !fatto(x))); vai(); apriScheda(); }, latos: (k) => { latoS = +k; vai(); },
   stadio: (k, d) => { const era = vicino(k) ? 'vicino' : inProva(k) ? 'provo' : ''; delete S.vic[k]; S.prova = S.prova.filter((x) => x !== k); if (era !== d.d) { S.prova.push(k); if (d.d === 'vicino') S.vic[k] = Date.now(); } salva(); vai(); },
   salta: (k) => { schedaA = false; const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
+  mondo_: (k) => { S.linea = k; schedaA = false; salva(); latoS = 0; giroC = 0; sel = null; if (location.hash === '#albero') { vai(); verso($(`.nodo[data-k="${sel}"]`)); } else location.hash = 'albero'; },
   menu: () => { if (menuSu) chiudiMenu(); else apriMenu(); },
   spunta: (k) => { if (fatto(k)) riapri(k); else { oggiSkato(k); chiudi(k); if (dove()[0] === 'trick') scrollTo(0, 0); } vai(); },
   riapri: (k) => { riapri(k); vai(); }, indietro: () => { if (passi > 0) history.back(); else location.hash = 'albero'; },
