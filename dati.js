@@ -445,4 +445,4 @@ const GESTI = {
 };
 const PASSI = { prepara: 'Prepara', stacca: 'Stacca', aria: 'In aria', sopra: 'Sopra', esci: 'Esci', atterra: 'Atterra', centro: 'Il trick', rientra: 'Rientra' };
 // i trick che hanno il filmato di Blender in video/<chiave>.mp4. Gli altri si animano in diretta. Lo scrive strumenti/video/pubblica.py
-const FILMATI = 'r-bs180 r-fs180 r-fshove r-ollie r-ollie-rboard-b-roll r-ollie-rboard-f-roll r-ollie-rlip-b-roll r-ollie-rnose-f-roll r-shove'.split(' ');
+const FILMATI = ''.split(' ');

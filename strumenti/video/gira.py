@@ -24,7 +24,7 @@ def imposta(sc, n):
 
 def metti(mob, q):
     def p(o, d): o.location = d['p']; x, y, z, w = d['q']; o.rotation_quaternion = (w, x, y, z)
-    p(mob['tav'], q['tav']); p(mob['fr'], q['fr']); p(mob['re'], q['re'])
+    p(mob['tav'], q['tav']); p(mob['tf'], q['tf']); p(mob['tr'], q['tr']); p(mob['fr'], q['fr']); p(mob['re'], q['re'])
     for t in ('presa', 'appoggio'):
         m = next((h for h in q['mani'] if h['tipo'] == t), None); o = mob[t]
         if m: p(o, m); o.scale = [max(.001, m['s'])] * 3
@@ -51,7 +51,7 @@ def main():
     sce, mov, usc, *K = a; os.makedirs(usc, exist_ok=True); sc, rad, mob = S.costruisci(sce); pos, fov = CAM[sce]; cam = camera(sc, pos); imposta(sc, sp); box = {k: rete(o) for k, o in mob.items()}
     sole = next(o for o in sc.objects if o.name == 'sole'); ds = -(sole.rotation_quaternion @ Vector((0, 0, 1))); tmp = os.path.join(usc, f'_{os.getpid()}'); os.makedirs(tmp, exist_ok=True)
     # fondale largo
-    cen = (0, 1.55, 0) if sce == 'V' else (0, .42, 0); largo = 1.25 if sce == 'F' else 1.5 if sce != 'V' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
+    cen = (0, 1.55, 0) if sce == 'V' else (0, .42, 0); largo = 1.25 if sce == 'F' else 1.5 if sce == 'M' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
     if not os.path.exists(fd):
         for o in mob.values(): o.location = (0, -50, 0)
         cam.data.angle = largo; cam.data.dof.aperture_fstop = cam.data.lens / DIAF; cam.data.dof.focus_distance = (B(cen) - cam.location).length; sc.render.resolution_x = sc.render.resolution_y = N; sc.cycles.samples = int(os.environ.get('FONDO', '72')); sc.render.use_border = False; sc.render.filepath = fd + '.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(fd + '.tmp.png', fd); sc.cycles.samples = sp
@@ -69,8 +69,8 @@ def main():
         for o in list(mob.values()) + [cam]: o.animation_data_clear()
         prev = {}
         for i, q in enumerate(F):
-            for d in [q['tav'], q['fr'], q['re'], *q['mani']]: # stesso segno dei quaternioni, sennò la sfocatura gira al contrario
-                key = d.get('tipo') or id(d) and ('tav' if d is q['tav'] else 'fr' if d is q['fr'] else 're'); l = prev.get(key)
+            for d in [q[x] for x in ('tav', 'tf', 'tr', 'fr', 're')] + q['mani']: # stesso segno dei quaternioni, sennò la sfocatura gira al contrario
+                key = d.get('tipo') or next(x for x in ('tav', 'tf', 'tr', 'fr', 're') if d is q[x]); l = prev.get(key)
                 if l and sum(x * y for x, y in zip(l, d['q'])) < 0: d['q'] = [-x for x in d['q']]
                 prev[key] = d['q']
             metti(mob, q); chiave(mob, i + 1)
@@ -89,7 +89,7 @@ def main():
             # zona da rendere: pezzi in movimento (con il fotogramma dopo) e la loro ombra
             pts = []
             for jj in (j, min(j + 1, n - 1)):
-                for nm, d in [('tav', F[jj]['tav']), ('fr', F[jj]['fr']), ('re', F[jj]['re'])] + [(h['tipo'], h) for h in F[jj]['mani']]:
+                for nm, d in [(x, F[jj][x]) for x in ('tav', 'tf', 'tr', 'fr', 're')] + [(h['tipo'], h) for h in F[jj]['mani']]:
                     x, y, z, w = d['q']; q = Quaternion((w, x, y, z)); pts += [B(q @ v + Vector(d['p'])) for v in box[nm]]
             al = list(pts)
             for v in pts:

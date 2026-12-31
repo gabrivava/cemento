@@ -99,15 +99,20 @@ def tavola(rad):
         if p.material_index == 2: p.use_smooth = False
     met = materiale('metallo', (.62, .63, .65), .3, 1., var=.25, scala=250); gom = materiale('gomma', (.8, .12, .05), .5); ruo = materiale('ruota', (.86, .83, .74), .42, var=.12, scala=120); vite = materiale('vite', (.75, .75, .77), .25, 1.); cus = materiale('cuscinetto', (.05, .05, .06), .4, .4)
     for s in (-1, 1):
-        x = s * .19
-        scatola('base', .082, .011, .055, met, s * .196, -.0175, 0, g, .003); tubo('perno', [(x, -.017, 0), (x + s * .012, -.05, 0)], .012, gom, g)
-        tubo('hanger', [(x, -.0605, -.066), (x, -.0605, -.05), (x, -.056, -.022), (x, -.052, 0), (x, -.056, .022), (x, -.0605, .05), (x, -.0605, .066)], .01, met, g, raggi=[.0085, .0095, .013, .018, .013, .0095, .0085]); tubo('asse', [(x, -.0605, -.112), (x, -.0605, .112)], .0036, vite, g)
-        for z in (-1, 1):
-            r = .0275; prof = [(-.0166, .012), (-.0164, .0205), (-.0145, .0255), (-.0095, r), (.0095, r), (.0145, .0255), (.0164, .0205), (.0166, .012), (.0168, .0105)]
-            w = tubo('ruota', [(x, -.0605, z * .0895 + a) for a, _ in prof], 0, ruo, g, raggi=[b for _, b in prof], seg=36); w.name = f'ruota{s}{z}'
-            tubo('cus', [(x, -.0605, z * .0895 - .0135), (x, -.0605, z * .0895 + .0135)], .0112, cus, g); tubo('dado', [(x, -.0605, z * .107), (x, -.0605, z * .112)], .0058, vite, g, seg=6)
+        scatola('base', .082, .011, .055, met, s * .196, -.0175, 0, g, .003); tubo('perno', [(s * .172, -.016, 0), (s * .180, -.05, 0)], .0046, vite, g, seg=10)
         for a in (-.027, .027):
             for z in (-.021, .021): tubo('vite', [(s * .196 + a, .0058, z), (s * .196 + a, .0072, z)], .0042, vite, g, seg=10)
+    return g
+
+
+def truck(rad, nome):
+    """la parte che si muove: gancio, assale, ruote e gommini, attorno al perno (0,0,0). x verso la punta della tavola"""
+    g = vuoto(nome, rad); Y = -.0605 + .042; met = materiale('metallo', (.62, .63, .65), .3, 1., var=.25, scala=250); gom = materiale('gomma', (.8, .12, .05), .5); ruo = materiale('ruota', (.86, .83, .74), .42, var=.12, scala=120); vite = materiale('vite', (.75, .75, .77), .25, 1.); cus = materiale('cuscinetto', (.05, .05, .06), .4, .4)
+    tubo('hanger', [(0, Y, -.066), (0, Y, -.05), (0, Y + .0045, -.022), (0, Y + .0085, 0), (0, Y + .0045, .022), (0, Y, .05), (0, Y, .066)], .01, met, g, raggi=[.0085, .0095, .013, .018, .013, .0095, .0085]); tubo('asse', [(0, Y, -.112), (0, Y, .112)], .0036, vite, g)
+    tubo('punta', [(.002, Y + .012, 0), (.016, .012, 0)], .006, met, g, raggi=[.011, .0055], seg=14); tubo('gommino', [(-.0165, .013, 0), (-.0145, .004, 0), (-.0115, -.006, 0)], .011, gom, g, raggi=[.0095, .0118, .0095]); tubo('gommino2', [(-.0105, -.0085, 0), (-.0085, -.016, 0)], .01, gom, g, raggi=[.0105, .0075])
+    for z in (-1, 1):
+        r = .0275; prof = [(-.0166, .012), (-.0164, .0205), (-.0145, .0255), (-.0095, r), (.0095, r), (.0145, .0255), (.0164, .0205), (.0166, .012), (.0168, .0105)]
+        tubo('ruota', [(0, Y, z * .0895 + a) for a, _ in prof], 0, ruo, g, raggi=[b for _, b in prof], seg=36); tubo('cus', [(0, Y, z * .0895 - .0135), (0, Y, z * .0895 + .0135)], .0112, cus, g); tubo('dado', [(0, Y, z * .107), (0, Y, z * .112)], .0058, vite, g, seg=6)
     return g
 
 
@@ -199,13 +204,13 @@ def acciaio(): return materiale('acciaio', (.6, .6, .61), .32, 1., var=.3, scala
 
 def rail(rad):
     m = materiale('blu', (.03, .12, .62), .32, .0, var=.18, scala=60, coat=.6); lu = materiale('lucido', (.62, .63, .66), .22, 1., var=.35, scala=200)
-    tubo('tubo', [(-1.5, .39, 0), (1.5, .39, 0)], .03, m, rad, seg=40); tubo('consumo', [(-1.44, .3915, 0), (1.44, .3915, 0)], .0292, lu, rad, seg=40)
-    for x in (-1.2, 0, 1.2): scatola('gamba', .045, .37, .045, m, x, 0, 0, rad); scatola('piede', .09, .014, .5, m, x, 0, 0, rad); [tubo('bullone', [(x, .014, z), (x, .024, z)], .011, lu, rad, seg=6) for z in (-.21, .21)]
+    tubo('tubo', [(-1.2, .39, 0), (1.2, .39, 0)], .03, m, rad, seg=40); tubo('consumo', [(-1.15, .3915, 0), (1.15, .3915, 0)], .0292, lu, rad, seg=40)
+    for x in (-.95, 0, .95): scatola('gamba', .045, .37, .045, m, x, 0, 0, rad); scatola('piede', .09, .014, .5, m, x, 0, 0, rad); [tubo('bullone', [(x, .014, z), (x, .024, z)], .011, lu, rad, seg=6) for z in (-.21, .21)]
 
 
 def cassa(rad):
-    scatola('box', 2.1, .398, .8, materiale('box', rough=.6, img='box.png', bump=.3, scala=120, uv=True), 0, 0, -.4, rad, .003); a = acciaio()
-    scatola('ang1', 2.1, .006, .05, a, 0, .3955, -.0235, rad, .001); scatola('ang2', 2.1, .05, .006, a, 0, .351, .0005, rad, .001); scatola('ang3', 2.1, .006, .05, a, 0, .3955, -.7765, rad, .001)
+    scatola('box', 1.9, .398, .8, materiale('box', rough=.6, img='box.png', bump=.3, scala=120, uv=True), 0, 0, -.4, rad, .003); a = acciaio()
+    scatola('ang1', 1.9, .006, .05, a, 0, .3955, -.0235, rad, .001); scatola('ang2', 1.9, .05, .006, a, 0, .351, .0005, rad, .001); scatola('ang3', 1.9, .006, .05, a, 0, .3955, -.7765, rad, .001)
 
 
 def pad(rad):
@@ -231,6 +236,6 @@ def costruisci(scena):
     svuota(); sc = bpy.context.scene; rad = vuoto('RADICE'); rad.rotation_euler = (PI / 2, 0, 0)
     if scena == 'V': quarter(rad); luce(sc, (.42, .6, .62))
     else: piazza(rad); {'r': rail, 'b': cassa, 'M': pad, 'F': lambda r: None}[scena](rad); luce(sc)
-    mob = dict(tav=tavola(rad), fr=scarpa(rad, 'FR', (.47, .05, .008)), re=scarpa(rad, 'RE', (.47, .05, .008)), presa=mano(rad, 'PRESA', 'presa'), appoggio=mano(rad, 'APPOGGIO', 'appoggio'))
+    mob = dict(tav=tavola(rad), tf=truck(rad, 'TF'), tr=truck(rad, 'TR'), fr=scarpa(rad, 'FR', (.47, .05, .008)), re=scarpa(rad, 'RE', (.47, .05, .008)), presa=mano(rad, 'PRESA', 'presa'), appoggio=mano(rad, 'APPOGGIO', 'appoggio'))
     for o in mob.values(): o.rotation_mode = 'QUATERNION'
     return sc, rad, mob

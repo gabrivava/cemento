@@ -47,7 +47,7 @@ Nell'app compare allora la pagina Moderazione, in Profilo. Vede solo persone, vi
 
 ## Tutorial dei trick
 
-Ogni trick ha un'animazione. Il movimento lo calcola `video/moto.js`, in metri, a partire dalla chiave del trick: vale per tutti, comprese le combo.
+Ogni trick ha un'animazione. Il movimento lo calcola `video/moto.js`, in metri, a partire dalla chiave del trick: vale per tutti, comprese le combo. Le posizioni dei grind non sono scritte a mano: un risolutore appoggia la tavola vera sull'ostacolo finche' i punti giusti si toccano, i truck sterzano attorno al perno (45 gradi) e i voli seguono la gravita'.
 - **In diretta** (`video/diretta.js`, sorgente in `strumenti/video/diretta.js`): three.js con i modelli e i fondali fatti in Blender.
 - **Filmati** (`video/*.mp4`): gli stessi movimenti girati con Blender Cycles, per i trick base e la rampa. `FILMATI` in `dati.js` dice quali ci sono.
 

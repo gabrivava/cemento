@@ -5,7 +5,7 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'video'
 sc, rad, mob = S.costruisci('F'); dg = bpy.context.evaluated_depsgraph_get(); buf = b''; ind = {}
 # le parti troppo fitte si alleggeriscono: sul telefono contano i triangoli
 for n, g in mob.items():
-    if n == 're': continue
+    if n in ('re', 'tr'): continue
     pz = {}
     for o in g.children_recursive:
         if o.type != 'MESH': continue
