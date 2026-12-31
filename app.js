@@ -1399,5 +1399,12 @@ function entraFinto(mia) {
 
 if (SITO && top !== self) document.documentElement.hidden = true; // dentro la cornice di un altro sito non si mostra: qualcuno potrebbe farti toccare tasti che non vedi
 S = pulisci(leggi()); if (S.ses && Date.now() - S.ses.t > 18 * 36e5) { archivia(); salva(); } passi = 0; const ritorno_ = daEmail(); vai(); collega(); recuperaVideo(); if (ritorno_) tornaDaEmail(ritorno_); else avvia();
-if ('serviceWorker' in navigator && location.protocol === 'https:' && top === self) navigator.serviceWorker.register('sw.js').catch(() => {});
+// si aggiorna da sola: quando arriva una versione nuova ricarica subito se non hai ancora toccato niente, altrimenti al primo cambio di pagina
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && top === self) {
+  const sw = navigator.serviceWorker, avevo = !!sw.controller; let toccato = false, nuova = false;
+  const ricarica = () => { if (nuova && !PROVA && !bs) { nuova = false; location.reload(); } };
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { toccato = true; }, { capture: true, once: true });
+  sw.addEventListener('controllerchange', () => { if (!avevo) return; nuova = true; if (!toccato) ricarica(); }); addEventListener('hashchange', ricarica);
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}
 }
