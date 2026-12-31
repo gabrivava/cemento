@@ -290,3 +290,5 @@ h1,h2,h3,p{margin:0}
 .mondiN .spento{filter:none;--c:#3f3b3a!important}.mondiN .spento .spra{opacity:.25}.mondiN .spento .inS{color:#fff}
 .alta .ring{height:176px!important}.alta .testoK h1{font-size:min(46px,12vw)}
 .mondi [aria-pressed=true] svg{opacity:.16}
+.logoM{position:relative;flex:none;margin:-2px 4px;border:3px solid #f7f3ea;border-radius:24%;rotate:-5deg;filter:drop-shadow(3px 5px 3px rgba(0,0,0,.45))}.entra .logoM{animation:sbam .34s calc(.27s + var(--i)*.065s) cubic-bezier(.2,1.5,.4,1) backwards}
+@media(max-height:640px){.logoM{width:42px;height:42px}}
