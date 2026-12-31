@@ -16,6 +16,10 @@ I progressi restano sul telefono; con un account si salvano anche online. I vide
 
 Collega il progetto con `ONLINE` in `dati.js`: la chiave è quella pubblica, i permessi li decide il database.
 
+## Il park in Home
+
+Le immagini `img/park-*.webp` nascono da un modello 3D: `strumenti/park` contiene la scena (three.js) e gli script per rifarle. Servono solo a chi le vuole cambiare: l'app usa le immagini già pronte.
+
 ## Profilo finto
 
 Da Account, Entra: nome `cemento`, password `cemento`. Mostra una crew piena, con skater e spot inventati. Vive solo in memoria: non è un account, non salva niente e non apre dati veri. Sta tutto in `entraFinto` (`app.js`) e `FINTO` (`dati.js`).

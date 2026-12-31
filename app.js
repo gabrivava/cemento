@@ -346,29 +346,28 @@ let filtroV = 'T', latoS = 0, scelto = -1, filtro = 'T', sel = null, cerca = '',
 const V = {};
 V.inizio = () => ({ c: 'grip', senza: true, h: `<div style="display:flex;justify-content:center;margin-top:3vh">${sk('cuore', 190)}</div><h1 class="go" style="font-size:78px;text-align:center">Cemento</h1><p style="text-align:center;font-size:18px;margin:8px 0 26px">Chiudi trick, sali di livello, riempi la tavola di sticker.</p>
 <form id="via"><label for="nome" style="font-weight:700">Come ti chiami?</label><input class="campo" id="nome" name="nome" maxlength="20" autocomplete="nickname" style="margin:6px 0 20px"><fieldset style="border:0;padding:0;margin:0 0 22px"><legend style="font-weight:700;padding:0 0 6px">Quale piede sta davanti?</legend><div class="riga"><button type="button" class="b ${S.goofy ? 'o' : 'c'}" data-a="piede" data-k="0" aria-pressed="${!S.goofy}">Sinistro, regular</button><button type="button" class="b ${S.goofy ? 'c' : 'o'}" data-a="piede" data-k="1" aria-pressed="${S.goofy}">Destro, goofy</button></div></fieldset><button class="b c" style="width:100%;background:#F2762B;border-color:#F2762B">Inizia</button></form>${SITO ? '<a class="lk" href="#accesso" style="display:flex;justify-content:center">Ho già un account</a>' : ''}` });
-/* ---------- il tuo park: una striscia per struttura, con attaccati gli adesivi dei trick che ci hai chiuso ---------- */
-const PARK = { // scritta, nome, sagoma, filo bianco sul bordo, e a che altezza passa il bordo (x e y su 260 x 100)
-  V: ['in rampa', 'Rampa', 'M0 92Q138 92 184 40H262V102H0Z', 'M0 92Q138 92 184 40H262', (x) => x > 184 ? 40 : 92 - 52 * (x / 184) ** 2.6],
-  R: ['sul rail', 'Rail', 'M0 42H76L176 66H262V77H221V102H209V77H173L124 65V102H112V62L73 53H47V102H35V53H0Z', 'M0 42H76L176 66H262', (x) => x < 76 ? 42 : x > 176 ? 66 : 42 + (x - 76) * .24],
-  B: ['sul box', 'Box', 'M18 52H262V102H6Z', 'M18 52H262', () => 52],
-  M: ['sul pad', 'Manual pad', 'M10 66H250L262 76V102H0V76Z', 'M10 66H250', () => 66],
-  F: ['a terra', 'A terra', 'M0 78H262V102H0Z', 'M0 78H262', () => 78],
+/* ---------- il tuo park: uno skatepark in 3D dipinto con le bombolette, con i numeri sulle strutture ---------- */
+// immagini già pronte in img/park-*: il park intero e ogni struttura da sola. [scritta, nome, dove sta il numero, contorno da toccare], in percentuale
+const PARK = {
+  V: ['in rampa', 'Rampa', [38.7, 16.5], '1.4,17.6 66.0,9.6 69.6,13.8 74.8,41.6 7.5,51.6 7.1,50.0 3.2,33.3'],
+  R: ['sul rail', 'Rail', [26.6, 44.4], '8.4,46.7 8.6,46.4 8.9,46.1 9.3,46.0 9.6,46.0 42.5,47.5 42.9,47.6 43.1,47.7 43.2,47.8 43.3,48.0 43.4,48.2 43.4,48.8 41.8,55.5 37.8,56.1 12.3,60.0 8.5,47.5 8.4,47.1'],
+  B: ['sul box', 'Box', [65.1, 44.3], '49.7,43.1 50.4,43.0 76.0,39.5 81.1,47.6 81.3,48.1 81.3,48.7 80.3,55.7 53.7,59.8 49.8,50.6 49.7,43.7'],
+  M: ['sul manual pad', 'Manual pad', [31.8, 64.1], '11.8,64.1 47.3,58.5 50.9,66.9 50.9,67.4 50.5,70.8 14.3,76.8 12.2,67.9'],
+  F: ['a terra', 'Flat', [86.5, 77.5], '35.7,74.7 86.3,66.3 93.8,79.6 40.3,89.1'],
 };
 let parkS = '';
 const delPark = (w) => Object.keys(S.fatti).filter((k) => mondo(k) === w).sort((a, b) => S.fatti[b] - S.fatti[a]);
 function prossimoIn(w) { const l = NODI.filter((n) => mondo(n.ks[0]) === w && !nodoOk(n)).map((n) => n.ks.find((k) => !fatto(k))); return l.filter((k) => !manca(k).length).sort((a, b) => forza(a) - forza(b))[0] || l[0]; }
 function parkH() {
-  const sp = specS.filter(fatto).length, QUANTI = 6;
-  const striscia = (w) => {
-    const [dove_, , sagoma, filo, alto] = PARK[w], l = delPark(w), n = l.length, su = parkS === w, visti = l.slice(0, QUANTI), passo = Math.min(41, 216 / Math.max(1, visti.length));
-    const adesivi = visti.map((k, i) => { const ic = icone(k), x = 234 - i * passo, g = Math.round((sorte('g' + k) - .5) * 34); return `<span class="adP" style="left:${(x / 2.6).toFixed(1)}%;top:${(alto(x) - 11).toFixed(1)}%;rotate:${g}deg;z-index:${QUANTI - i}">${th(ic[ic.length > 1 ? 1 : 0], 54)}</span>`; }).join('');
-    return `<button class="strP ${n ? '' : 'zero'} ${su ? 'su' : ''}" data-a="park" data-k="${w}" aria-expanded="${su}" aria-label="${n} trick ${dove_}. ${su ? 'Chiudi' : 'Apri'} i dettagli" style="--c:${COL[w]}"><span class="fondoP"><i class="spra"></i></span><span class="postoP"><svg viewBox="0 0 260 100" preserveAspectRatio="none" aria-hidden="true"><path d="${sagoma}" fill="#161412"/><path d="${filo}" fill="none" stroke="#f7f3ea" stroke-width="3.500" vector-effect="non-scaling-stroke"/></svg>${adesivi}</span><b class="go">${n}</b><strong class="st">${dove_}${n > QUANTI ? `<small>+${n - QUANTI}</small>` : ''}</strong></button>${su ? dettagliP(w, l) : ''}`;
-  };
-  return `<section class="manif park"><span class="nastro">Il tuo park</span><div class="strisceP">${Object.keys(PARK).map(striscia).join('')}</div><p class="legP">${Object.keys(S.fatti).length ? 'Ogni adesivo è un trick che hai chiuso lì. Tocca una striscia per i dettagli.' : 'Chiudi un trick e il suo adesivo si attacca qui.'}${sp ? ` <a href="#speciali">Più ${sp} ${sp === 1 ? 'speciale' : 'speciali'}, fuori dal park.</a>` : ''}</p></section>`;
+  const sp = specS.filter(fatto).length, W = Object.keys(PARK), D = Object.fromEntries(W.map((w) => [w, delPark(w)])), su = PARK[parkS] ? parkS : '', pezzo = (w, c) => `<img class="${c}" src="img/park-${w}.webp" alt="" aria-hidden="true">`;
+  return `<section class="manif park"><span class="nastro">Il tuo park</span><div class="scena"><img src="img/park-tutto.webp" alt="Uno skatepark con rampa, rail, box, manual pad e flat">${W.filter((w) => !D[w].length && w !== su).map((w) => pezzo(w, 'grigio')).join('')}${su ? pezzo(su, D[su].length ? 'acceso' : 'acceso grigio') : ''}
+<svg viewBox="0 0 100 100" preserveAspectRatio="none">${W.map((w) => `<polygon points="${PARK[w][3]}" data-a="park" data-k="${w}" role="button" tabindex="0" aria-pressed="${w === su}" aria-label="${D[w].length} trick ${PARK[w][0]}"/>`).join('')}</svg>${W.map((w) => `<b class="numG ${D[w].length ? '' : 'nulla'}" aria-hidden="true" style="left:${PARK[w][2][0]}%;top:${PARK[w][2][1]}%;--c:${COL[w]}">${D[w].length}</b>`).join('')}</div>
+${su ? dettagliP(su, D[su]) : `<p class="legP">${Object.keys(S.fatti).length ? 'I numeri sono i trick che hai chiuso su ogni struttura. Toccane una per i dettagli.' : 'Le strutture sono grigie: chiudi un trick e la sua si colora.'}${sp ? ` <a href="#speciali">Più ${sp} ${sp === 1 ? 'speciale' : 'speciali'}, fuori dal park.</a>` : ''}</p>`}</section>`;
 }
+document.addEventListener('keydown', (e) => { const p = e.target.closest?.('.scena polygon'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); A.park(p.dataset.k); } });
 function dettagliP(w, l) {
   const nB = l.filter(badge).length, prova_ = [...S.prova, ...Object.keys(S.vic)].filter((k, i, a) => a.indexOf(k) === i && !fatto(k) && mondo(k) === w).length, duro = [...l].sort((a, b) => forza(b) - forza(a))[0], poi = prossimoIn(w);
-  return `<div class="parkD" style="--c:${COL[w]}">${l.length ? `<div class="numP"><span><b class="go">${l.length}</b>${l.length === 1 ? 'chiuso' : 'chiusi'}</span><span><b class="go">${nB}</b>con il badge</span><span><b class="go">${prova_}</b>in prova</span></div><p><strong>Ultimo:</strong> <a href="#t-${l[0]}">${nome(l[0])}</a>, ${quantoFa(S.fatti[l[0]])}</p><p><strong>Il più difficile:</strong> <a href="#t-${duro}">${nome(duro)}</a></p>` : `<p>Qui non hai ancora chiuso niente.${poi ? ` Si parte da <a href="#t-${poi}">${nome(poi).toLowerCase()}</a>.` : ''}</p>`}<div class="riga" style="margin-top:12px"><button class="b c" data-a="parkv" data-k="${w}">Vedi tutti</button>${poi ? `<a class="b" href="#t-${poi}">${l.length ? 'Prova il prossimo' : 'Inizia da qui'}</a>` : ''}</div></div>`;
+  return `<div class="parkD" aria-live="polite" style="--c:${COL[w]}"><h2 class="st">${PARK[w][1]}</h2>${l.length ? `<div class="numP"><span><b class="go">${l.length}</b>${l.length === 1 ? 'chiuso' : 'chiusi'}</span><span><b class="go">${nB}</b>con il badge</span><span><b class="go">${prova_}</b>in prova</span></div><p><strong>Ultimo:</strong> <a href="#t-${l[0]}">${nome(l[0])}</a>, ${quantoFa(S.fatti[l[0]])}</p><p><strong>Il più difficile:</strong> <a href="#t-${duro}">${nome(duro)}</a></p>` : `<p>Qui non hai ancora chiuso niente.${poi ? ` Si parte da <a href="#t-${poi}">${nome(poi).toLowerCase()}</a>.` : ''}</p>`}<div class="riga" style="margin-top:12px"><button class="b c" data-a="parkv" data-k="${w}">Vedi tutti</button>${poi ? `<a class="b" href="#t-${poi}">${l.length ? 'Prova il prossimo' : 'Inizia da qui'}</a>` : ''}</div></div>`;
 }
 V.home = () => {
   const x = conti(), giu = serve(x.lv), su = serve(x.lv + 1), p = Object.keys(S.vic).filter(vicino).sort((a, b) => S.vic[b] - S.vic[a]).concat([...S.prova].reverse())
@@ -998,7 +997,7 @@ const A = {
   filtro: (k) => { filtro = k; vai(); }, chiudit: () => chiudiScheda(), nodo: (k) => { if (schedaA && sel === +k) return chiudiScheda(); schedaA = true; sel = +k; latoS = Math.max(0, NODI[sel].ks.findIndex((x) => !fatto(x))); vai(); apriScheda(); }, latos: (k) => { latoS = +k; vai(); },
   stadio: (k, d) => { const era = vicino(k) ? 'vicino' : inProva(k) ? 'provo' : ''; delete S.vic[k]; S.prova = S.prova.filter((x) => x !== k); if (era !== d.d) { S.prova.push(k); if (d.d === 'vicino') S.vic[k] = Date.now(); } salva(); vai(); },
   salta: (k) => { schedaA = false; const i = NODI.findIndex((n) => n.g === +k && !nodoOk(n)); sel = i < 0 ? NODI.findIndex((n) => n.g === +k) : i; vai(); verso($(`.nodo[data-k="${sel}"]`)); },
-  park: (k) => { parkS = parkS === k ? '' : k; vai(); $(`.strP[data-k="${k}"]`)?.focus({ preventScroll: true }); }, parkv: (k) => { S.linea = k === 'V' ? 'V' : 'S'; filtroV = 'T'; filtro = k === 'V' ? 'T' : k; racV = 'trick'; racF = 'tutti'; salva(); location.hash = 'raccolta'; },
+  park: (k) => { parkS = parkS === k ? '' : k; vai(); $(`.scena [data-k="${k}"]`)?.focus({ preventScroll: true }); }, parkv: (k) => { S.linea = k === 'V' ? 'V' : 'S'; filtroV = 'T'; filtro = k === 'V' ? 'T' : k; racV = 'trick'; racF = 'tutti'; salva(); location.hash = 'raccolta'; },
   menu: () => { if (menuSu) chiudiMenu(); else apriMenu(); },
   spunta: (k) => { if (fatto(k)) riapri(k); else { oggiSkato(k); chiudi(k); if (dove()[0] === 'trick') scrollTo(0, 0); } vai(); },
   riapri: (k) => { riapri(k); vai(); }, indietro: () => { if (passi > 0) history.back(); else location.hash = 'albero'; },
