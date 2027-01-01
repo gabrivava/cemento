@@ -86,12 +86,6 @@ def strada(seme=12): # goccioline sul muro, sotto le scritte: getti brevi di dir
             t = R.normal(v, ap); d = R.gamma(1.4, L * .6); goccia(x + np.cos(t) * d, y + np.sin(t) * d, float(np.clip(R.lognormal(-.05, .55), .5, 4.2)), c, np.degrees(t), 1 + R.exponential(.4), R.uniform(.5, .95))
     for _ in range(170): goccia(R.uniform(0, W), R.uniform(0, H), float(np.clip(R.lognormal(-.25, .5), .45, 2.6)), P[R.integers(0, 8)], op=R.uniform(.35, .8))
     Image.fromarray(im.clip(0, 255).astype(np.uint8), 'RGBA').save(f'{OUT}/m-strada.webp', quality=70, alpha_quality=75, method=6)
-def schizzo(): # lo scoppio del getto che parte: solo la sagoma, il colore lo mette l'app
-    R = np.random.default_rng(9); N = 420; a = np.zeros((N, N), np.float32)
-    for _ in range(130):
-        ang = R.uniform(0, 2 * np.pi); rag = 6 + R.gamma(1.7, 40); px, py = N / 2 + np.cos(ang) * rag, N / 2 + np.sin(ang) * rag; gr = float(np.clip(R.lognormal(0, .5), .6, 3.6))
-        if rag < N / 2 - 14: cv2.ellipse(a, (int(px * 16), int(py * 16)), (int(gr * (1 + R.exponential(.5)) * 16), int(gr * 16)), float(np.degrees(ang)), 0, 360, 1., -1, cv2.LINE_AA, 4)
-    Image.fromarray(np.dstack([np.full((N, N, 3), 255.), a.clip(0, 1) * 255]).astype(np.uint8), 'RGBA').save(f'{OUT}/m-schizzo.webp', quality=60, alpha_quality=60, method=6)
 if __name__ == '__main__':
-    schizzo(); strada()
+    strada()
     print('muro', muro()); [print(n, scritta(n, c, 23 + i, i % 2 == 1)) for i, (n, c) in enumerate(VOCI)]
