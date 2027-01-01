@@ -335,6 +335,6 @@ h1,h2,h3,p{margin:0}
 .voceM .nastro{z-index:3;left:calc(50% + var(--lungo)/2 - var(--ad)/2);right:auto;top:auto;bottom:1%;translate:-50% 0;rotate:-5deg;padding:3px 13px;font-size:15px}.voceM.dx .nastro{left:calc(50% - var(--lungo)/2 + var(--ad)/2)}.voceM .punto{position:absolute;z-index:3;left:calc(50% - var(--lungo)/2 + var(--f)*var(--w) - 2px);top:10%;width:18px;height:18px;margin:0}.voceM.dx .punto{left:calc(50% - var(--lungo)/2 + var(--ad) + var(--st) - 14px)}
 .v-home{--w:3.47}.v-albero,.v-sfide,.v-crew{--w:3.53}.v-spot{--w:3.19}.v-combo{--w:4.27;--f:min(6.7vh,59px,13.2vw)}.v-tavola{--w:4.71;--f:min(6.4vh,56px,12.2vw)}
 .voceM:active .getto{filter:brightness(1.25)}.voceM:focus-visible{outline-offset:-6px}
-.skateM{position:fixed;z-index:33;left:max(0px,calc(50% - 240px));top:0;width:260px;height:92px;transform-origin:198px 66px;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.5))}.skateM[hidden]{display:none}.skateM>svg{display:block;width:260px;overflow:visible}.asseM{transform-origin:198px 50px}.ruotaS{position:absolute;top:42px;width:48px;height:48px}.ruotaS svg{display:block;width:100%}
-.entra .adesM{animation:sbam .22s calc(.3s + var(--i)*.03s) cubic-bezier(.2,1.5,.4,1) backwards}.entra .voceM :is(.nastro,.punto){animation:sbam .2s calc(.5s + var(--i)*.02s) backwards}.esce{pointer-events:none}
+.skateM{position:fixed;z-index:33;left:50%;top:50%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 18px 22px rgba(0,0,0,.6));will-change:transform}.skateM[hidden]{display:none}
+.entra .adesM{animation:sbam .22s calc(.4s + var(--i)*.03s) cubic-bezier(.2,1.5,.4,1) backwards}.entra .voceM :is(.nastro,.punto){animation:sbam .2s calc(.55s + var(--i)*.02s) backwards}.esce{pointer-events:none}
 
