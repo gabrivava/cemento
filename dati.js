@@ -10,7 +10,7 @@ const STANCE = {
   r: ['Regular', 0, ''],
   f: ['Fakie', 1.5, 'Vai all’indietro con i piedi nella tua posizione normale.'],
   n: ['Nollie', 3, 'Vai in avanti, ma il pop lo dai dal nose con il piede davanti.'],
-  s: ['Switch', 4, 'Piedi invertiti: tutto a specchio rispetto al solito.'],
+  s: ['Switch', 4, 'Resti nella tua posizione, ma vai verso il tail: a poppare è il nose, che adesso sta dietro.'],
 };
 // nome, difficoltà, come si fa
 const ENTRATE = {

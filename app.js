@@ -107,7 +107,7 @@ function valida(k) {
 }
 function nome(k) {
   if (spec[k]) return spec[k][0]; if (SOPRANNOMI[k]) return SOPRANNOMI[k];
-  const { s, i: i0, g, l, o } = pz(k), i = entraG(i0, g, l, s), n = [], lato = l ? (l === 'f' ? 'frontside ' : 'backside ') : '', fuori = !g || o === 'roll' ? '' : inFakie(g, o) ? ' to fakie' : ', ' + USCITE[o][0].toLowerCase();
+  const { s, i: i0, g, l, o } = pz(k), i = entraG(i0, g, l, s), n = [], lato = l ? (l === 'f' ? 'frontside ' : 'backside ') : '', fuori = !g || o === 'roll' ? '' : inFakie(g, o) ? ' to fakie' : ', ' + (o !== 'bs180' && g === 'nmanual' && (s === 'r' || s === 'n') && !gira180(i, g) ? 'nollie ' : '') + USCITE[o][0].toLowerCase(); // dal nose manual si poppa di nose
   if (gira180(i, g)) return cap(((SOPRANNOMI[s + '-' + i] || (s === 'r' ? '' : STANCE[s][0] + ' ') + ENTRATE[i][0]) + ', ' + (sopraIn(s, i, g) === 's' ? 'switch ' : '') + lato + grd(g)[0]).toLowerCase() + fuori);
   if (s !== 'r') n.push(STANCE[s][0]);
   if (!g || i !== 'ollie') n.push(ENTRATE[i][0]);
@@ -463,12 +463,12 @@ let G = null, giroG = 0; const LEGGIJ = {}, conJs = (u) => LEGGIJ[u] ||= new Pro
 // nollie e switch hanno filmati loro (girati allo specchio, e mostrati allo specchio): le punte guardano dove si va
 const filmato = (k) => FILMATI.includes(k) ? [`video/${k}.mp4`, /^[ns]-/.test(k)] : null;
 function passoTesto(k, n, w) { // che cosa si fa in quel momento
-  const p = pz(k), sp = spec[k], g = !sp && GESTI[p.i], nose = p.s === 'n', uscita = GESTI[p.o];
+  const p = pz(k), sp = spec[k], g = !sp && GESTI[p.i], nose = p.s === 'n', sw = p.s === 's', gira_ = (t) => t.replace(/nose|tail/g, (x) => SCAMBIA[x]), uscita = GESTI[p.o];
   if (n === 'centro' || sp && n === 'aria') return esc(sp[1]);
   if (n === 'rientra') return w.fakie ? 'Scendi in fakie: peso al centro, ginocchia morbide, guarda alle tue spalle.' : 'Scendi in avanti: porta il peso sul piede davanti e piega le ginocchia nella curva.';
-  if (n === 'prepara') return RAMPA[k] ? 'Sali deciso e piega le ginocchia. Guarda il coping, non i piedi.' : (sp || p.s === 'r' ? '' : STANCE[p.s][2] + ' ') + (sp ? 'Velocità tranquilla, ginocchia piegate, spalle parallele alla tavola.' : nose ? 'Piede davanti sul nose, dietro vicino al centro. Ginocchia piegate.' : g[0]);
-  if (n === 'stacca') return nose ? 'Schiocca il nose a terra con il piede davanti e salta nello stesso momento.' : 'Schiocca il tail a terra con la caviglia e salta nello stesso momento.';
-  if (n === 'aria') return nose && p.i === 'ollie' ? 'Trascina il piede dietro verso il tail: è quello che livella la tavola.' : nose ? alNose(g[1]) : g[1];
+  if (n === 'prepara') return RAMPA[k] ? 'Sali deciso e piega le ginocchia. Guarda il coping, non i piedi.' : (sp || p.s === 'r' ? '' : STANCE[p.s][2] + ' ') + (sp ? 'Velocità tranquilla, ginocchia piegate, spalle parallele alla tavola.' : nose ? 'Piede davanti sul nose, dietro vicino al centro. Ginocchia piegate.' : sw ? 'Il piede che di solito sta davanti va sul nose, con la punta verso il nose. L’altro a metà tavola. Ginocchia piegate.' : g[0]);
+  if (n === 'stacca') return nose ? 'Schiocca il nose a terra con il piede davanti e salta nello stesso momento.' : sw ? 'Schiocca il nose a terra con la caviglia e salta nello stesso momento.' : 'Schiocca il tail a terra con la caviglia e salta nello stesso momento.';
+  if (n === 'aria') return nose && p.i === 'ollie' ? 'Trascina il piede dietro verso il tail: è quello che livella la tavola.' : nose ? alNose(g[1]) : sw ? gira_(g[1]) : g[1];
   if (n === 'sopra') return grd(p.g)[2]; if (n === 'esci') return p.o === 'roll' ? 'Alleggerisci il peso e lascia finire l’ostacolo. Riporta le spalle dritte.' : 'Prepara il pop prima che finisca. ' + (daNose(p) ? 'Poppa dal nose. ' + alNose(uscita[1]) : uscita[1]);
   return 'Riprendila con tutti e due i piedi vicino alle viti e piega le ginocchia per assorbire.';
 }
@@ -477,8 +477,8 @@ async function tutorial() {
   const b = $('#guarda'); if (!b) { G = null; giroG++; return; } const k = b.dataset.k; if (G && G.k === k) { b.replaceWith(G.b); if (G.v && !G.ferma) G.v.play().catch(() => {}); return; }
   const mio = ++giroG, q = G = { k, b, lento: false, ferma: matchMedia('(prefers-reduced-motion:reduce)').matches, passo: -1 }, sc = $('.schermoG', b), f = filmato(k);
   try {
-    await conJs('video/moto.js?6'); if (mio !== giroG) return; const w = q.w = MOTO.passi(k); $('.passiG', b).innerHTML = w.fasi.map((x, i) => `<button data-a="gpasso" data-k="${i}">${x.n === 'sopra' ? { r: 'Sul rail', b: 'Sul box', M: 'Sul pad' }[w.s] : PASSI[x.n]}</button>`).join(''); segnaPasso(q, 0);
-    const diretta = async () => { await conJs('video/diretta.js?7'); if (mio !== giroG) return; const st = await DIRETTA.mostra(sc, k); if (!st || mio !== giroG) return; q.st = st; st.ferma = q.ferma; st.vel = q.lento ? .4 : 1; };
+    await conJs('video/moto.js?7'); if (mio !== giroG) return; const w = q.w = MOTO.passi(k); $('.passiG', b).innerHTML = w.fasi.map((x, i) => `<button data-a="gpasso" data-k="${i}">${x.n === 'sopra' ? { r: 'Sul rail', b: 'Sul box', M: 'Sul pad' }[w.s] : PASSI[x.n]}</button>`).join(''); segnaPasso(q, 0);
+    const diretta = async () => { await conJs('video/diretta.js?8'); if (mio !== giroG) return; const st = await DIRETTA.mostra(sc, k); if (!st || mio !== giroG) return; q.st = st; st.ferma = q.ferma; st.vel = q.lento ? .4 : 1; };
     if (f) await new Promise((ok, no) => { const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', src: f[0] }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (f[1]) v.style.transform = 'scaleX(-1)'; v.onloadeddata = () => { if (mio !== giroG) return ok(); q.v = v; v.playbackRate = q.lento ? .4 : 1; sc.append(v); if (q.ferma) v.currentTime = w.durata * .45; else v.play().catch(() => {}); ok(); }; v.onerror = no; v.load(); }).catch(diretta); else await diretta();
     if (mio !== giroG) return; $('.ferG', b).hidden = !q.ferma; (function gira() { if (mio !== giroG) return; const t = tempoG(q); let i = w.fasi.length - 1; while (i && w.fasi[i].t > t + .02) i--; if (i !== q.passo) segnaPasso(q, i); requestAnimationFrame(gira); })();
   } catch { if (mio === giroG) { sc.classList.add('vuotoG'); sc.innerHTML = '<span>Per vedere l’animazione serve internet, almeno la prima volta.</span>'; } }
@@ -487,12 +487,12 @@ const tempoG = (q) => q.v ? q.v.currentTime : q.st ? q.st.t : 0;
 function segnaPasso(q, i) { q.passo = i; $$('.passiG button', q.b).forEach((x, j) => x.setAttribute('aria-pressed', j === i)); $('.testoG', q.b).innerHTML = passoTesto(q.k, q.w.fasi[i].n, q.w); }
 function fermaG(si) { G.ferma = si; if (G.v) { if (si) G.v.pause(); else G.v.play().catch(() => {}); } if (G.st) G.st.ferma = si; $('.ferG', G.b).hidden = !si; }
 // chi poppa di nose: nose e tail si scambiano il lavoro, e i piedi anche
-const SCAMBIA = { nose: 'tail', tail: 'nose', 'piede davanti': 'piede dietro', 'piede dietro': 'piede davanti', 'Piede davanti': 'Piede dietro', 'Piede dietro': 'Piede davanti', 'caviglia dietro': 'caviglia davanti' }, alNose = (t) => t.replace(/[Pp]iede (davanti|dietro)|caviglia dietro|nose|tail/g, (x) => SCAMBIA[x]), daNose = (p) => !!p.g && (MAN[p.g] ? p.g === 'nmanual' : ['ng', 'nose', 'nb', 'crook', 'over'].includes(p.g.slice(1)));
+const SCAMBIA = { nose: 'tail', tail: 'nose', 'piede davanti': 'piede dietro', 'piede dietro': 'piede davanti', 'Piede davanti': 'Piede dietro', 'Piede dietro': 'Piede davanti', 'caviglia dietro': 'caviglia davanti', 'quello davanti': 'quello dietro', 'quello dietro': 'quello davanti' }, alNose = (t) => t.replace(/([Pp]iede|quello) (davanti|dietro)|caviglia dietro|nose|tail/g, (x) => SCAMBIA[x]), soloCapi = (t) => t.replace(/nose|tail/g, (x) => SCAMBIA[x]), daNose = (p) => !!p.g && (MAN[p.g] ? p.g === 'nmanual' : ['ng', 'nose', 'nb', 'crook', 'over'].includes(p.g.slice(1)));
 // gli errori piu' comuni per questo trick, dal pezzo che conta di piu'
 function sbagli(k) {
   if (RAMPA[k]) { const L = SBAGLI_V.filter(([q]) => q !== '.' && new RegExp(q).test(k.replace(/^(v|sp)-/, ''))).slice(0, 2).flatMap(([, l]) => l), fl = /kick(?!turn)|heel|varial|bigflip|tre|hard/.exec(k); return [...L.slice(0, fl ? 2 : 3), ...(fl ? SBAGLI[{ kick: 'kick', heel: 'heel', varial: 'varial', bigflip: 'varial', tre: 'tre', hard: 'hard' }[fl[0]]].slice(0, 1) : [])].concat(L.length ? [] : SBAGLI_V.at(-1)[1]); }
   if (spec[k]) return []; const p = pz(k), g = p.g && (MAN[p.g] ? p.g : p.g.slice(1)), E = { ollie: ['ollie'], shove3: ['shove'], fsflip: ['kick', 'giro'], bsflip: ['kick', 'giro'], fsheel: ['heel', 'giro'], bsheel: ['heel', 'giro'], bigspin: ['shove', 'giro'], bigflip: ['varial', 'giro'], fs360: ['fs180', 'giro'], bs360: ['bs180', 'giro'] }[p.i] || [p.i], A = E.flatMap((e, i) => (SBAGLI[e] || []).slice(0, i ? 1 : 3));
-  const N = (l, si) => si ? l.map((x) => x.map(alNose)) : l, A_ = N(A, p.s === 'n');
+  const N = (l, si) => si ? l.map((x) => x.map(alNose)) : l, A_ = p.s === 's' ? A.map((x) => x.map(soloCapi)) : N(A, p.s === 'n');
   if (!g) return A_.slice(0, 3); return [...(SBAGLI[g] || []), ...(p.i === 'ollie' ? [] : A_.slice(0, 1)), ...(p.o !== 'roll' ? N(SBAGLI.uscita, daNose(p)) : [])].slice(0, 4);
 }
 const sbagliH = (k) => { const l = sbagli(k); return l.length ? `<details class="card piega_ sbagli" ${fatto(k) ? '' : 'open'}><summary><strong class="st">Non ti riesce?</strong></summary>${l.map(([a, b]) => `<p><strong>${a}</strong>${b}</p>`).join('')}</details>` : ''; };
