@@ -232,7 +232,7 @@ h1,h2,h3,p{margin:0}
 .barraM{position:fixed;z-index:31;left:50%;bottom:0;translate:-50% 0;width:min(480px,100%);height:calc(var(--bm) + var(--giu));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px var(--giu) 8px;border-top:4px solid var(--cor);background:#161412 url(img/grip.webp) 0 0/220px}
 .svelto{display:flex;align-items:center;gap:6px;min-height:48px;padding-right:10px;color:#fff;font:400 18px/1.1 'Permanent Marker',Archivo,sans-serif;text-decoration:none;white-space:nowrap}
 .ruotaM{position:relative;display:flex;align-items:center;gap:9px;min-height:52px;padding:0 0 0 12px;border:0;background:none;color:#fff}.scrM{font:800 28px/1 'Grenze Gotisch',Georgia,serif}.gomma{flex:none;width:50px;height:50px;border:3px solid var(--cor);border-radius:50%}.gomma svg{display:block;width:100%}.ruotaM .punto{position:static;margin:0;width:16px;height:16px}
-.tendina{position:fixed;z-index:30;top:0;bottom:0;left:50%;width:min(480px,100%);translate:-50% 0;overflow:hidden}.muroM{position:absolute;inset:0;border:0;background:url(img/m-strada.webp) 50% 0/cover,url(img/m-muro.webp) 0 0/312px 264px}
+.tendina{position:fixed;z-index:30;top:0;bottom:0;left:50%;width:min(480px,100%);translate:-50% 0;overflow:hidden}.muroM{position:absolute;inset:0;border:0;background:linear-gradient(rgba(10,8,14,calc(var(--velo)*.5)),rgba(10,8,14,calc(var(--velo)*.5))),url(img/m-strada.webp) 50% 0/cover,var(--md) 50% 0/100% auto,var(--mf) 0 0/312px 264px}
 
 /* albero: pannelli che scorrono via, scheda che va e viene */
 .cima .mondi{gap:6px}.cima .mondi button{display:flex;align-items:center;justify-content:space-between;gap:6px;height:52px;padding:0 10px 4px}.cima .mondi strong{font-size:29px}.cima .mondi span{margin:0;font-size:13px}.cima .mondi svg{display:none}.cima .mondi i{height:5px}.cima .mondi [aria-pressed=false]{color:#d5d0c8}
@@ -330,11 +330,66 @@ h1,h2,h3,p{margin:0}
 .voceM{--f:min(7vh,62px,14.3vw);position:relative;flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;gap:var(--st);padding:0 14px;color:#fff;text-decoration:none}.voceM.dx{flex-direction:row-reverse}.voceM{--st:16px;--ad:min(74px,calc(100vh*.0948));--lungo:calc(var(--f)*var(--w) + var(--st) + var(--ad))}
 .getto,.adesM,.rilievoM,.voceM :is(.nastro,.punto){pointer-events:none}
 .getto{flex:none;height:var(--f);rotate:var(--g)}.getto img{display:block;width:auto;height:calc(var(--f)*2.64);margin:calc(var(--f)*-.773) calc(var(--f)*-.72) 0}
-.rilievoM{position:absolute;z-index:1;inset:0;background:radial-gradient(circle at 28% 12%,transparent 45%,rgba(5,3,8,.24)),url(img/m-rilievo.webp) 0 0/312px 264px}.corsia:has(.adesM){z-index:auto}
+.rilievoM{position:absolute;z-index:1;inset:0;background:radial-gradient(circle at 28% 12%,transparent 45%,rgba(5,3,8,.24)),var(--mr) 0 0/312px 264px}.corsia:has(.adesM){z-index:auto}
 .adesM{position:relative;z-index:2;flex:none;display:flex;justify-content:center;width:84px;rotate:calc(var(--g)*-2);filter:drop-shadow(3px 6px 4px rgba(0,0,0,.6));zoom:min(.88,calc(100vh/886px))}.logoM{display:block;border:3px solid #f7f3ea;border-radius:24%}
 .voceM .nastro{z-index:3;left:calc(50% + var(--lungo)/2 - var(--ad)/2);right:auto;top:auto;bottom:1%;translate:-50% 0;rotate:-5deg;padding:3px 13px;font-size:15px}.voceM.dx .nastro{left:calc(50% - var(--lungo)/2 + var(--ad)/2)}.voceM .punto{position:absolute;z-index:3;left:calc(50% - var(--lungo)/2 + var(--f)*var(--w) - 2px);top:10%;width:18px;height:18px;margin:0}.voceM.dx .punto{left:calc(50% - var(--lungo)/2 + var(--ad) + var(--st) - 14px)}
 .v-home{--w:3.47}.v-albero,.v-sfide,.v-crew{--w:3.53}.v-spot{--w:3.19}.v-combo{--w:4.27;--f:min(6.7vh,59px,13.2vw)}.v-tavola{--w:4.71;--f:min(6.4vh,56px,12.2vw)}
 .voceM:active .getto{filter:brightness(1.25)}.voceM:focus-visible{outline-offset:-6px}
 .skateM{position:fixed;z-index:33;left:50%;top:50%;height:auto;max-width:none;pointer-events:none;filter:drop-shadow(0 18px 22px rgba(0,0,0,.6));will-change:transform}.skateM[hidden]{display:none}
 .entra .adesM{animation:sbam .22s calc(.4s + var(--i)*.03s) cubic-bezier(.2,1.5,.4,1) backwards}.entra .voceM :is(.nastro,.punto){animation:sbam .2s calc(.55s + var(--i)*.02s) backwards}.esce{pointer-events:none}
-
+/* ---------- carta strappata su un muro di mattoni che cambia con le stagioni ---------- */
+@font-face{font-family:Protesta;src:url(font/protest-revolution.woff2) format('woff2');font-display:swap}
+html{--ms:url(img/s-notte.webp);--mf:url(img/m-muro.webp);--mr:url(img/m-rilievo.webp);--md:none;--velo:0;--ombraT:0 2px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.6),0 0 3px #000}
+html[data-muro=primavera]{--ms:url(img/s-primavera.webp);--mf:url(img/f-primavera.webp);--mr:url(img/r-primavera.webp);--md:url(img/d-primavera.webp);--velo:.32}
+html[data-muro=estate]{--ms:url(img/s-estate.webp);--mf:url(img/f-estate.webp);--mr:url(img/r-estate.webp);--md:url(img/d-estate.webp);--velo:.3}
+html[data-muro=autunno]{--ms:url(img/s-autunno.webp);--mf:url(img/f-autunno.webp);--mr:url(img/r-autunno.webp);--md:url(img/d-autunno.webp);--velo:.18}
+html[data-muro=inverno]{--ms:url(img/s-inverno.webp);--mf:url(img/f-inverno.webp);--mr:url(img/r-inverno.webp);--md:url(img/d-inverno.webp);--velo:.46}
+html[data-muro=grip]{--ombraT:none}
+html:not([data-muro=grip]) :is(#app,#app.grip,#app.nero){color:#fff;background:linear-gradient(rgba(10,8,14,var(--velo)),rgba(10,8,14,var(--velo))),var(--md) 50% 0/100% auto,var(--ms) 50% 0/312px 264px;background-blend-mode:normal}
+html:not([data-muro=grip]) #app.viola{color:#fff;background:linear-gradient(rgba(38,16,70,.52),rgba(38,16,70,.52)),var(--md) 50% 0/100% auto,var(--ms) 50% 0/312px 264px;background-blend-mode:normal}
+#app{text-shadow:var(--ombraT)}
+#app :is(.card,.manif,.guarda,.gioc,.banco,.b,.campo,.fasce,.filtri,.salti,.tipi,.mondi,.scegli,.mattoni,.stadi,.nastro,.targa,.nm,.posti,.provab,.cubo){text-shadow:none}
+/* titoli */
+#app :is(h1.go,h2.go,.sfideT .go),#app h2.st{font-family:Protesta,'Permanent Marker',sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.015em;word-spacing:normal;-webkit-text-stroke:.02em currentColor}
+#app h1.go{font-size:min(44px,11.6vw)!important;line-height:1.02}#app h2.go{font-size:36px;line-height:1.02}#app h2.st{font-size:31px;line-height:1.05}#app .testoK h1.go{font-size:min(37px,9.6vw)!important}
+#app :is(.manif,.card,.banco,.gioc) h2.st{font:900 27px/.98 Archivo,'Arial Narrow',sans-serif;font-stretch:62%;letter-spacing:0;text-transform:none;-webkit-text-stroke:0}
+/* i riquadri: un foglio strappato attaccato al muro */
+.card,.manif,.guarda,.gioc,.banco{border:18px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(img/strappo.webp) 62 fill/28px/8px stretch}
+.card{padding:1px 3px}.manif{margin-left:-4px;margin-right:-4px}.manif.suggC,.manif.locan{margin-left:0;margin-right:0}.card.invS{margin:16px 0;background:none;border-image-source:url(img/strappo-a.webp)}.card.ritrovo{padding-top:12px}.manif.cartaA{padding:16px 2px 2px}.vicinaC{padding:12px 2px 0}
+.manif.rigaK,.news li.manif,.manif.rigaA,.manif.locan,.manif.suggC,.manif.prova_,.manif.basi_{border-width:13px;border-image-width:21px;border-image-outset:6px}
+.manif:has(.maR),.manif.fattoA{border-image-source:url(img/strappo-o.webp)}.maR::after{display:none}
+.nastro{top:-33px}.manif:is(.suggC,.locan,.rigaK,.prova_)>.nastro,.card>.nastro{top:-29px}
+.ring,.fotoS,.fotoS img,.schermoG,.scena,.figu{border-radius:12px 18px 11px 16px/16px 11px 18px 12px}.ring,.fotoS,.schermoG,.scena,.figu{overflow:hidden}.chi,.qk,.giud,.fotoS b,.provab button{border-radius:10px 6px 12px 5px/6px 11px 5px 10px}
+.fsp,.fsp img,.gal img,.vid video,.posti a,.modP,.modF img,.cubo,.logoM{border-radius:13px 20px 12px 18px/18px 12px 20px 13px}.posti a{overflow:hidden}
+.targa{border:12px solid transparent;border-image:url(img/strappo.webp) 62 fill/20px/5px stretch;background:none;padding:0 12px 4px}
+/* i bottoni: una pennellata */
+.b,.b.c,.b.o,.b.B,.b.fuoco{border:0!important;border-radius:0;background:url(img/p-arancio.webp) 50%/109% 134% no-repeat;color:#161412}.b{min-height:54px;padding:0 20px}.b.p{padding:0 18px}.b.p{min-height:50px}.b.c{background-image:url(img/p-bianco.webp)}.b.o{background-image:url(img/p-giallo.webp)}.b.B{background-image:url(img/p-rosso.webp);color:#fff}.b:disabled{opacity:.5}
+.statoF button{border:0!important;border-radius:0;background:url(img/p-bianco.webp) 50%/calc(100% + 8px) 128% no-repeat!important;color:#161412!important}.statoF button[data-a=spunta],.statoF button[aria-pressed=true]{background-image:url(img/p-arancio.webp)!important}
+/* schede, scelte e campi: pezzetti di carta */
+.fasce button,.fasce a,.tipi button,.scegli button,.mondi button,.stadi button,.mattoni button,.caratt button,.versi button,.lentoG,.scel,.chiCe button,.tre button,.scelte button[aria-pressed=true]{border:9px solid transparent;border-radius:0;background:none;color:#fff;border-image:url(img/strappo-g.webp) 62 fill/15px/3px stretch}
+.fasce button,.fasce a,.stadi button,.versi button,.caratt button,.lentoG{padding:0 2px}.fasce.sottili button,.fasce a{min-height:48px}.tipi button{padding:2px 6px}.scegli button,.tre button{padding:3px 0}.lentoG{padding:0 10px}
+:is(.fasce,.tipi,.scegli,.mondi,.stadi,.mattoni,.caratt,.versi,.tre) :is([aria-pressed=true],[aria-current]){background:none;color:#161412;border-image-source:url(img/strappo-b.webp)}
+.campo{border:11px solid transparent;border-radius:0;background:none;color:#161412;border-image:url(img/strappo-b.webp) 62 fill/17px/4px stretch;padding:0 6px;min-height:58px}textarea.campo{padding:4px 6px!important}.campo:focus-visible{outline-offset:2px}
+.filtri button,.salti button,.salti a,.rivali button,.filtri .cerca{border-radius:13px 9px 15px 8px/9px 14px 8px 13px}
+/* quello che la stagione lascia sui riquadri */
+html:is([data-muro=primavera],[data-muro=autunno]) #app :is(.card:not(.sotto),.manif:not(.suggC,.locan,.rigaK,.rigaA)):nth-of-type(3n+1)::after{content:"";position:absolute;z-index:3;right:-32px;top:-42px;width:106px;height:82px;background:url(img/o-primavera.webp) 50%/contain no-repeat;pointer-events:none}
+html:is([data-muro=primavera],[data-muro=autunno]) #app :is(.card:not(.sotto),.manif:not(.suggC,.locan,.rigaK,.rigaA)):nth-of-type(3n+2)::after{content:"";position:absolute;z-index:3;left:-34px;bottom:-34px;width:96px;height:74px;background:url(img/o-primavera.webp) 50%/contain no-repeat;transform:scale(-1);pointer-events:none}
+html[data-muro=autunno] #app :is(.card,.manif)::after{background-image:url(img/o-autunno.webp)!important}
+html[data-muro=inverno] #app :is(.card:not(.sotto),.manif,.guarda)::after{content:"";position:absolute;z-index:3;left:-18px;right:-18px;top:-41px;height:50px;background:url(img/o-inverno.webp) 0 0/375px 50px repeat-x;-webkit-mask:linear-gradient(90deg,transparent 2px,#000 15px calc(100% - 15px),transparent calc(100% - 2px));mask:linear-gradient(90deg,transparent 2px,#000 15px calc(100% - 15px),transparent calc(100% - 2px));pointer-events:none}
+html[data-muro=inverno] #app :is(.card,.manif):nth-of-type(even)::after{background-position-x:-190px}html[data-muro=inverno] #app :is(.suggC,.locan,.rigaK,.news li.manif,.rigaA)::after{left:-13px;right:-13px;top:-33px;height:40px;background-size:300px 40px}
+.card,.guarda{position:relative}.card.sotto{position:fixed}
+/* scelta del muro */
+.muriS{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin-top:12px}.muriS button{padding:0;border:0;background:none;color:#fff;font:700 13px/1.15 Archivo,sans-serif}.muriS i{display:block;height:66px;margin-bottom:5px;border:3px solid #6d6870;border-radius:13px 9px 15px 8px/9px 14px 8px 13px;background-size:156px 132px}.muriS [aria-pressed=true] i{border-color:#F2BD2C;box-shadow:0 0 0 3px #F2BD2C}
+/* testi piccoli che stavano sul fondo: su un pezzo di carta o su un'ombra */
+#lista{margin:12px -6px 0;border:16px solid transparent;border-image:url(img/strappo.webp) 62 fill/28px/8px stretch;text-shadow:none}#lista .voce:last-child{border:0}
+html:not([data-muro=grip]) :is(.avvertenza,.motto,.legenda){background:radial-gradient(closest-side,rgba(10,8,14,.62) 55%,transparent) 50%/118% 150%}.avvertenza{border:0;padding:14px 4px;opacity:1}.motto{color:#fff;font-weight:600}
+#app h1.go{margin-bottom:14px!important}.fasce .punto{top:-2px;right:-2px}
+#app{overflow-x:clip}
+.linea li{border:10px solid transparent;border-radius:0;background:none;text-shadow:none;border-image:url(img/strappo-g.webp) 62 fill/17px/4px stretch}.linea .ora{background:none;color:#161412;border-image-source:url(img/strappo-a.webp)}
+#app .due{text-shadow:none}#app .due>div{border-radius:14px 20px 12px 18px/18px 12px 20px 14px!important}.gr a{border-radius:9px 13px 8px 12px/12px 8px 13px 9px}
+.muriS button{min-width:0;font-size:12px}
+.testaM{text-shadow:0 2px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.8),0 0 3px #000}.testaM b{background:rgba(10,8,14,.6);text-shadow:none}
+/* sotto la cornice un fondo pieno: nei fogli appena storti si vedevano le giunture */
+.card,.manif,.guarda,.gioc,.banco,#lista,.targa{background:linear-gradient(#1b1a1c,#1b1a1c) padding-box}.card.invS,.linea .ora{background:linear-gradient(#ef752b,#ef752b) padding-box}
+.fasce button,.fasce a,.tipi button,.scegli button,.mondi button,.stadi button,.mattoni button,.caratt button,.versi button,.lentoG,.scel,.chiCe button,.tre button,.linea li:not(.ora){background:linear-gradient(#1b1a1c,#1b1a1c) padding-box}
+.campo,:is(.fasce,.tipi,.scegli,.mondi,.stadi,.mattoni,.caratt,.versi,.tre) :is([aria-pressed=true],[aria-current]){background:linear-gradient(#efebe2,#efebe2) padding-box}
