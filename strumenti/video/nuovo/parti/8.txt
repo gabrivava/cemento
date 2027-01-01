@@ -1,0 +1,8 @@
+F n-bsflip
+F n-fsheel
+F n-bsheel
+F n-hard
+F n-bigspin
+F n-bigflip
+F n-fs360
+F n-bs360
