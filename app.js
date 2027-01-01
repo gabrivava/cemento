@@ -468,8 +468,8 @@ function passoTesto(k, n, w) { // che cosa si fa in quel momento
   if (n === 'rientra') return w.fakie ? 'Scendi in fakie: peso al centro, ginocchia morbide, guarda alle tue spalle.' : 'Scendi in avanti: porta il peso sul piede davanti e piega le ginocchia nella curva.';
   if (n === 'prepara') return RAMPA[k] ? 'Sali deciso e piega le ginocchia. Guarda il coping, non i piedi.' : (sp || p.s === 'r' ? '' : STANCE[p.s][2] + ' ') + (sp ? 'Velocità tranquilla, ginocchia piegate, spalle parallele alla tavola.' : nose ? 'Piede davanti sul nose, dietro vicino al centro. Ginocchia piegate.' : g[0]);
   if (n === 'stacca') return nose ? 'Schiocca il nose a terra con il piede davanti e salta nello stesso momento.' : 'Schiocca il tail a terra con la caviglia e salta nello stesso momento.';
-  if (n === 'aria') return nose && p.i === 'ollie' ? 'Trascina il piede dietro verso il tail: è quello che livella la tavola.' : g[1];
-  if (n === 'sopra') return grd(p.g)[2]; if (n === 'esci') return p.o === 'roll' ? 'Alleggerisci il peso e lascia finire l’ostacolo. Riporta le spalle dritte.' : 'Prepara il pop prima che finisca. ' + uscita[1];
+  if (n === 'aria') return nose && p.i === 'ollie' ? 'Trascina il piede dietro verso il tail: è quello che livella la tavola.' : nose ? alNose(g[1]) : g[1];
+  if (n === 'sopra') return grd(p.g)[2]; if (n === 'esci') return p.o === 'roll' ? 'Alleggerisci il peso e lascia finire l’ostacolo. Riporta le spalle dritte.' : 'Prepara il pop prima che finisca. ' + (daNose(p) ? 'Poppa dal nose. ' + alNose(uscita[1]) : uscita[1]);
   return 'Riprendila con tutti e due i piedi vicino alle viti e piega le ginocchia per assorbire.';
 }
 const guardaH = (k) => `<section class="guarda" id="guarda" data-k="${k}"><button class="schermoG" data-a="gferma" aria-label="Ferma o fai ripartire"><i class="ferG" hidden>${PLAY}</i></button><div class="passiG" role="group" aria-label="I momenti del trick"></div><p class="testoG"></p><button class="lentoG" data-a="glento" aria-pressed="false">Rallenta</button></section>`;
@@ -486,11 +486,14 @@ async function tutorial() {
 const tempoG = (q) => q.v ? q.v.currentTime : q.st ? q.st.t : 0;
 function segnaPasso(q, i) { q.passo = i; $$('.passiG button', q.b).forEach((x, j) => x.setAttribute('aria-pressed', j === i)); $('.testoG', q.b).innerHTML = passoTesto(q.k, q.w.fasi[i].n, q.w); }
 function fermaG(si) { G.ferma = si; if (G.v) { if (si) G.v.pause(); else G.v.play().catch(() => {}); } if (G.st) G.st.ferma = si; $('.ferG', G.b).hidden = !si; }
+// chi poppa di nose: nose e tail si scambiano il lavoro, e i piedi anche
+const SCAMBIA = { nose: 'tail', tail: 'nose', 'piede davanti': 'piede dietro', 'piede dietro': 'piede davanti', 'Piede davanti': 'Piede dietro', 'Piede dietro': 'Piede davanti', 'caviglia dietro': 'caviglia davanti' }, alNose = (t) => t.replace(/[Pp]iede (davanti|dietro)|caviglia dietro|nose|tail/g, (x) => SCAMBIA[x]), daNose = (p) => !!p.g && (MAN[p.g] ? p.g === 'nmanual' : ['ng', 'nose', 'nb', 'crook', 'over'].includes(p.g.slice(1)));
 // gli errori piu' comuni per questo trick, dal pezzo che conta di piu'
 function sbagli(k) {
   if (RAMPA[k]) { const L = SBAGLI_V.filter(([q]) => q !== '.' && new RegExp(q).test(k.replace(/^(v|sp)-/, ''))).slice(0, 2).flatMap(([, l]) => l), fl = /kick(?!turn)|heel|varial|bigflip|tre|hard/.exec(k); return [...L.slice(0, fl ? 2 : 3), ...(fl ? SBAGLI[{ kick: 'kick', heel: 'heel', varial: 'varial', bigflip: 'varial', tre: 'tre', hard: 'hard' }[fl[0]]].slice(0, 1) : [])].concat(L.length ? [] : SBAGLI_V.at(-1)[1]); }
   if (spec[k]) return []; const p = pz(k), g = p.g && (MAN[p.g] ? p.g : p.g.slice(1)), E = { ollie: ['ollie'], shove3: ['shove'], fsflip: ['kick', 'giro'], bsflip: ['kick', 'giro'], fsheel: ['heel', 'giro'], bsheel: ['heel', 'giro'], bigspin: ['shove', 'giro'], bigflip: ['varial', 'giro'], fs360: ['fs180', 'giro'], bs360: ['bs180', 'giro'] }[p.i] || [p.i], A = E.flatMap((e, i) => (SBAGLI[e] || []).slice(0, i ? 1 : 3));
-  if (!g) return A.slice(0, 3); return [...(SBAGLI[g] || []), ...(p.i === 'ollie' ? [] : A.slice(0, 1)), ...(p.o !== 'roll' ? SBAGLI.uscita : [])].slice(0, 4);
+  const N = (l, si) => si ? l.map((x) => x.map(alNose)) : l, A_ = N(A, p.s === 'n');
+  if (!g) return A_.slice(0, 3); return [...(SBAGLI[g] || []), ...(p.i === 'ollie' ? [] : A_.slice(0, 1)), ...(p.o !== 'roll' ? N(SBAGLI.uscita, daNose(p)) : [])].slice(0, 4);
 }
 const sbagliH = (k) => { const l = sbagli(k); return l.length ? `<details class="card piega_ sbagli" ${fatto(k) ? '' : 'open'}><summary><strong class="st">Non ti riesce?</strong></summary>${l.map(([a, b]) => `<p><strong>${a}</strong>${b}</p>`).join('')}</details>` : ''; };
 V.trick = (k) => {
