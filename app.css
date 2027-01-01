@@ -390,3 +390,5 @@ html:not([data-muro=grip]) :is(.avvertenza,.motto,.legenda){background:radial-gr
 .buio{background:rgba(10,8,14,.72)}.voceM .go,.testaM .go{font-family:'Grenze Gotisch',Georgia,serif;font-weight:800;letter-spacing:0;text-transform:none}.testaM :is(.go,span){text-shadow:0 2px 5px #000}
 .logoM{position:relative;display:block;margin:-6px 0 -6px 4px;rotate:-4deg;border:3px solid #f7f3ea;border-radius:24%}.testaM{z-index:1}
 .buio{background:linear-gradient(rgba(10,8,14,.97) 62px,rgba(10,8,14,.72) 120px)}.voceM.qui .punto{display:none}@media(max-width:350px){.voceM .nastro{right:4px;padding:2px 6px;font-size:11px}}
+/* "Chiuso" nella scheda del trick: arancione pieno, prima era scuro su scuro */
+.stadi [data-a=spunta],.stadi [data-a=spunta][aria-pressed=false]{color:#161412;border-image-source:url(img/strappo-a.webp);background:linear-gradient(#ef752b,#ef752b) padding-box}
