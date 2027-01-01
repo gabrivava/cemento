@@ -1,0 +1,12 @@
+V v-ollie-f
+V v-rnr-b
+V v-tailslide-shove
+V v-trefakie
+M r-ollie-nmanual--roll
+b r-ollie-b50-f-roll
+b r-ollie-blip-f-roll
+b r-ollie-bnose-f-roll
+r r-ollie-r50-b-roll
+r r-ollie-rnb-b-roll
+r r-ollie-rnose-b-roll
+r r-ollie-rtail-f-roll

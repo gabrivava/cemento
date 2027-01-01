@@ -1,0 +1,10 @@
+V v-shove-5050-shove
+V v-shovefakie
+M r-ollie-manual--roll
+b r-ollie-b50-b-roll
+b r-ollie-blip-b-roll
+b r-ollie-bnb-f-roll
+b r-ollie-bnose-b-roll
+b r-ollie-btail-f-roll
+r r-ollie-rng-f-roll
+r r-ollie-rtail-b-roll
