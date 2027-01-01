@@ -6,6 +6,7 @@ import numpy as np
 
 PI = math.pi
 TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex')
+def trova(n): f = os.path.join(TEX, n); return f if os.path.exists(f) else f[:-3] + 'webp'
 B = lambda v: Vector((v[0], -v[2], v[1]))  # da moto.js a Blender
 
 
@@ -18,7 +19,7 @@ def materiale(nome, base=(.8, .8, .8), rough=.6, metal=0., bump=0., scala=60., v
     b.inputs['Base Color'].default_value = (*base, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; b.inputs['Coat Weight'].default_value = coat; b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Specular IOR Level'].default_value = spec
     c = t.nodes.new('ShaderNodeTexCoord'); co = c.outputs['UV'] if uv else c.outputs['Object']
     if img:
-        i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(os.path.join(TEX, img), check_existing=True); i.interpolation = 'Cubic'; L(c.outputs['UV'], i.inputs[0]); src = i.outputs[0]
+        i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(trova(img), check_existing=True); i.interpolation = 'Cubic'; L(c.outputs['UV'], i.inputs[0]); src = i.outputs[0]
     else: src = None
     if var:
         n = t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scala * .12; n.inputs['Detail'].default_value = 8; L(co, n.inputs['Vector'])
@@ -38,7 +39,7 @@ def materiale(nome, base=(.8, .8, .8), rough=.6, metal=0., bump=0., scala=60., v
     if src: L(src, b.inputs['Base Color'])
     giu = None
     if alt:
-        i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(os.path.join(TEX, alt), check_existing=True); i.image.colorspace_settings.name = 'Non-Color'; i.interpolation = 'Cubic'; L(c.outputs['UV'], i.inputs[0]); u = t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = 1.; u.inputs['Distance'].default_value = dist; L(i.outputs[0], u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); giu = u.outputs[0]
+        i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(trova(alt), check_existing=True); i.image.colorspace_settings.name = 'Non-Color'; i.interpolation = 'Cubic'; L(c.outputs['UV'], i.inputs[0]); u = t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = 1.; u.inputs['Distance'].default_value = dist; L(i.outputs[0], u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); giu = u.outputs[0]
     if fibra: # pelo scamosciato: fili corti in una direzione
         mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, .35, 1); L(c.outputs['Object'], mp.inputs[0]); n = t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1500; n.inputs['Detail'].default_value = 3; L(mp.outputs[0], n.inputs['Vector']); u = t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = fibra; u.inputs['Distance'].default_value = .0008; L(n.outputs[0], u.inputs['Height'])
         if giu: L(giu, u.inputs['Normal'])
@@ -688,11 +689,29 @@ def quarter(rad):
     fer = materiale('ringhiera', (.05, .05, .055), .4, .8);
     for y in (2.15, 2.65): tubo('r', [(-W, y, -1.46), (W, y, -1.46)], .02, fer, rad)
     for x in np.arange(-W, W + .1, 1.3): tubo('p', [(x, 1.6, -1.46), (x, 2.65, -1.46)], .02, fer, rad)
-    cem = materiale('cemento', rough=.7, img='cemento.png', bump=.3, scala=260, uv=True, alt='cemento_h.png', dist=.012, pori=.32, aod=.05, ao=.75); oggetto('terra', [(-14, 0, -12), (14, 0, -12), (14, 0, 12), (-14, 0, 12)], [(0, 3, 2, 1)], cem, rad, uv=lambda p, q: (p[0] / 6, p[2] / 6), liscio=False)
-    scatola('muro', 18, 3.4, .3, materiale('muro', rough=.88, img='muro.png', bump=.5, scala=70, uv=True, alt='muro_h.png', dist=.022, ao=.6), -1, 0, -4.2, rad, .01); alberi(rad, -6.4)
-    # attorno alla rampa: stessa piazza, stessi oggetti
-    rete_muro(rad, 3.4, -4.2, .9, -10, 8); palazzi(rad, -17); cassa_audio(rad, -1.55, H, -1.05, .25); zaino(rad, -2.15, H, -1.15, -.3); zaino(rad, 2.75, H, -1.2, .4); piccione(rad, .9, 2.67, -1.46, .5); piccione(rad, 1.12, 2.67, -1.46, -.6); piccione(rad, -3.1, 2.67, -1.46, .2)
-    for x, z, g_ in ((2.1, 3.0, .4), (-2.9, 3.3, 1.2), (3.6, 2.7, .2)): cono(rad, x, z, g_)
+    # attorno alla rampa: lo stesso parco
+    cem = materiale('cemento', rough=.5, img='terra20.png', bump=.12, scala=260, uv=True, alt='cemento_h.png', dist=.005, pori=.16, aod=.05, ao=.7, coat=.06); oggetto('terra', [(-26, 0, -14), (14, 0, -14), (14, 0, 14), (-26, 0, 14)], [(0, 3, 2, 1)], cem, rad, uv=lambda p, q: (p[0] / 7 + .5, p[2] / 7), liscio=False)
+    bor = materiale('bordo', (.52, .50, .46), .62, bump=.3, var=.22, scala=50); ver = fogliame('foglieA', (.035, .085, .014)); ver2 = fogliame('foglieB', (.05, .11, .018), (.30, .40, .06)); ver3 = fogliame('foglieC', (.022, .065, .018), (.10, .22, .045)); chi = fogliame('foglieD', (.075, .15, .025), (.24, .36, .06)); er = fogliame('erbaM', (.055, .13, .018), (.20, .33, .05)); tr = materiale('corteccia', (.15, .105, .07), .92, bump=.9, scala=28, var=.5, ao=.4); R_ = random.Random(16)
+    for s_ in (-1, 1): # i fianchi della rampa
+        k = [(s_ * W, 0, zf)] + [(s_ * W, y, z) for _, y, z in v[2 * n::-2]] + [(s_ * W, H, -1.5), (s_ * W, 0, -1.5)]; oggetto('fianco', k, [tuple(range(len(k)))], bor, rad, liscio=False)
+    mu = materiale('muro', rough=.72, img='graffiti.png', bump=.18, scala=90, uv=True, ao=.5); ZW = -5.2
+    def tratto(x0, z0, x1, z1, u0, u1, h=2.3): A_, C_ = Vector((x0, 0, z0)), Vector((x1, 0, z1)); oggetto('muro', [(x0, 0, z0), (x1, 0, z1), (x1, h, z1), (x0, h, z0)], [(0, 1, 2, 3)], mu, rad, uv=lambda p, q: (u0 + (u1 - u0) * (Vector((p[0] - x0, 0, p[2] - z0)).length / (C_ - A_).length), p[1] / h), liscio=False); tubo('cimasa', [(x0, h + .03, z0), (x1, h + .03, z1)], .07, bor, rad, seg=12)
+    tratto(-22, 5, -13.5, -3.2, .0, .40); tratto(-13.5, -3.2, -6.5, ZW, .24, .58); tratto(-6.5, ZW, 9, ZW, .24, .98)
+    # prato a sinistra della rampa, con alberi, cespugli e fiori
+    f_ = [(-6.3, 3.2), (-6.3, -5.1), (-13.2, -3.1), (-15.2, -1.0), (-13.5, 1.6), (-10, 3.0)]; oggetto('pratoB', [(x, .03, z) for x, z in f_], [tuple(range(len(f_)))[::-1]], materiale('pratoB', (.06, .125, .022), .9, var=.5, scala=14, bump=.8, ao=0), rad, liscio=False); tubo('cordolo', [(x, .03, z) for x, z in f_ + f_[:1]], .06, bor, rad, seg=8)
+    def dentro(x, z):
+        c = False
+        for (x1, z1), (x2, z2) in zip(f_, f_[1:] + f_[:1]):
+            if (z1 > z) != (z2 > z) and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1: c = not c
+        return c
+    prato(rad, lambda x, z: .03 if dentro(x, z) else -1, -15.2, -6.3, -5.1, 3.2, er, 190000, .13, 9)
+    for x, z, q, m in ((-7.2, -3.6, .55, ver2), (-8.6, -4.0, .6, ver), (-7.0, 1.9, .45, ver3), (-10.2, -3.4, .6, ver3), (-11.8, -2.6, .55, ver2), (-9.4, 1.9, .5, ver), (-7.1, -.9, .4, ver2), (-12.6, .2, .5, ver)): foglie_('cespuglio', [(x + R_.uniform(-.6, .6) * q, .03 + q * R_.uniform(.35, .75), z + R_.uniform(-.4, .4) * q, q * R_.uniform(.45, .8)) for _ in range(6)], int(15000 * q), .04, m, rad, int(900 + x * 10))
+    fiori(rad, [q for q in ((R_.uniform(-13, -6.4), .03, R_.uniform(-4.6, 2.8)) for _ in range(150)) if dentro(q[0], q[2])], 3)
+    for i, (x, z, h_, r_, m) in enumerate(((-8.3, -1.9, 2.7, 1.7, ver2), (-11.4, .6, 2.9, 1.8, ver), (-10.6, -6.8, 3.6, 2.2, ver3), (-5.5, -7.0, 3.3, 2.1, ver), (-1.2, -7.2, 3.5, 2.1, ver2), (3.4, -7.0, 3.3, 2.1, ver3), (-16.5, -5.5, 3.6, 2.4, ver2), (8, -7.4, 3.5, 2.2, ver))): albero(rad, x, .03, z, h_, r_, m, tr, 60 + i, 15000, .085)
+    foglie_('siepe', [(x + R_.uniform(-.3, .3), R_.uniform(1.3, 3.0), -6.6 + R_.uniform(-.4, .4), R_.uniform(.7, 1.1)) for x in np.arange(-15, 10, .55)], 60000, .085, chi, rad, 35); foglie_('siepe', [(-14.5 - i * .5 + R_.uniform(-.3, .3), R_.uniform(1.3, 3.0), -4.2 + i * .75, R_.uniform(.8, 1.2)) for i in range(14)], 24000, .085, chi, rad, 37)
+    palazzi(rad, -19); cassa_audio(rad, -1.55, H, -1.05, .25); zaino(rad, -2.15, H, -1.15, -.3); zaino(rad, 2.75, H, -1.2, .4); piccione(rad, .9, 2.67, -1.46, .5); piccione(rad, 1.12, 2.67, -1.46, -.6); piccione(rad, -3.1, 2.67, -1.46, .2); panchina(rad, -5.75, 3.55, .0); lampione(rad, -6.0, -2.4)
+    for x, z, g_ in ((2.1, 3.0, .4), (-3.9, 3.3, 1.2)): cono(rad, x, z, g_)
+    sassi(rad)
     g = gruppo_(rad, 1.75, H + .40, -1.36); g.rotation_mode = 'QUATERNION'; g.rotation_quaternion = Quaternion((1, 0, 0), -.16) @ Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_quaternion(); tavola(g).name = 'TAV2'; tk = truck(g, 'TF2'); tk.location = (.19, -.042, 0); t2 = truck(g, 'TR2'); t2.location = (-.19, -.042, 0); t2.rotation_mode = 'XYZ'; t2.rotation_euler = (0, PI, 0)
     R_ = random.Random(8); erba(rad, [(R_.uniform(-5.5, 6), z0_ + R_.uniform(-.02, .04), R_.randint(10, 30), R_.uniform(.04, .12)) for z0_ in (R * math.sin(A) + .02,) for _ in range(16)])
 
