@@ -2,7 +2,7 @@
    Si impacchetta con: npx esbuild strumenti/video/diretta.js --bundle --minify --format=iife --global-name=DIRETTA --outfile=video/diretta.js */
 import { WebGLRenderer, Scene, PerspectiveCamera, DirectionalLight, HemisphereLight, Mesh, Group, BufferGeometry, BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, ShadowMaterial, PlaneGeometry, BoxGeometry, CylinderGeometry, TextureLoader, Vector3, Quaternion, SRGBColorSpace, AgXToneMapping, PCFSoftShadowMap, DoubleSide, DynamicDrawUsage, RepeatWrapping } from 'three';
 import MOTO from './moto.js';
-const CAM = { F: [.35, .47, 3.05], r: [.35, .47, 3.05], b: [.35, .68, 3.05], M: [.35, .58, 3.35], V: [3, 2.45, 2.75] }, LARGO = { F: 1.46, r: 1.7, b: 1.62, M: 1.5, V: 1.62 }, MIRA = { V: [-1, .1, 0], r: [.1, .6, 0] }, FPS = 36, SC = 1 / 30000, L_ = .43;
+const CAM = { F: [.35, .47, 3.05], r: [.35, .47, 3.05], b: [.35, .68, 3.05], M: [.35, .58, 3.35], V: [3, 2.45, 2.75] }, LARGO = { F: 1.46, r: 1.7, b: 1.62, M: 1.78, V: 1.62 }, MIRA = { M: [.1, .42, 0], V: [-1, .1, 0], r: [.1, .6, 0] }, FPS = 36, SC = 1 / 30000, L_ = .43;
 const liscia = (a, s) => { s = Math.max(1, Math.round(s)); const k = []; let t = 0; for (let i = -3 * s; i <= 3 * s; i++) { const v = Math.exp(-.5 * (i / s) ** 2); k.push(v); t += v; } return a.map((_, i) => a[0].map((_, c) => { let v = 0; for (let j = 0; j < k.length; j++) v += k[j] * a[Math.max(0, Math.min(a.length - 1, i + j - 3 * s))][c]; return v / t; })); };
 let R, S, cam, sole, pezzi, ombre = {}, fondi = {}, pronto, giro = 0;
 const immagine = (u) => new Promise((ok, no) => new TextureLoader().load(u, (t) => { t.colorSpace = SRGBColorSpace; ok(t); }, undefined, no));
