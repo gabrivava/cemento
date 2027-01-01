@@ -29,7 +29,7 @@ h1,h2,h3,p{margin:0}
 /* tavola */
 .tav{position:relative;background:url(img/tavola.webp) 0 0/100% 100% no-repeat;touch-action:pan-y}
 .tav .sk{position:absolute;border:0;padding:0;background-color:transparent;touch-action:none}
-.tav .sk.su{outline:2px dashed var(--R);outline-offset:3px;border-radius:12px}
+.bordo{position:absolute;inset:0;-webkit-mask:url(img/tavola.webp) 0 0/100% 100% no-repeat;mask:url(img/tavola.webp) 0 0/100% 100% no-repeat}.cornice{position:absolute;outline:2px dashed var(--R);outline-offset:3px;border-radius:12px;pointer-events:none}
 /* albero */
 .cima{position:sticky;top:0;z-index:5;margin:calc(var(--su)*-1 - 18px) -16px 0;padding:calc(var(--su) + 12px) 16px 4px;background:linear-gradient(#161517 86%,transparent)}
 .filtri{display:grid;grid-template-columns:44px 1fr 1fr 1fr 1.25fr;gap:5px;margin-top:8px}
@@ -156,7 +156,7 @@ h1,h2,h3,p{margin:0}
 /* scritta della tavola */
 .vetrina.muovi,.vetrina.muovi .tav{touch-action:none;cursor:grab}
 .caratt,.versi{display:grid;grid-template-columns:1fr 1fr;gap:6px}.caratt button,.versi button{min-width:0;min-height:48px;padding:4px;border:2px solid #a9a49c;border-radius:8px;background:var(--w);color:var(--k);overflow:hidden}.versi{grid-template-columns:repeat(3,1fr)}.versi button{font-size:14px;font-weight:700;line-height:1.1}.caratt [aria-pressed=true],.versi [aria-pressed=true]{border-color:var(--k);background:var(--k);color:var(--w)}
-.curs{display:block;margin-top:10px;font-size:15px;font-weight:700}.curs input{display:block;width:100%;height:36px;margin:0;accent-color:#F2762B}
+
 /* sfide: manifesti attaccati al muro */
 .sfideT{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:34px 0 4px}.sfideT .go{font-size:44px}.tabellone{display:flex;gap:12px;flex:none;text-align:center;font-size:13px}.tabellone b{display:block;font:800 40px/.8 'Grenze Gotisch',Georgia,serif}.motto{font-size:15px;color:#d5d0c8}
 .manif{position:relative;margin:26px 0 28px;border:5px solid #f7f3ea;border-radius:5px;background:#1c1b1d url(img/grip.webp) 0 0/220px;color:#fff;box-shadow:0 12px 26px rgba(0,0,0,.6);transform:rotate(-.8deg)}.manif:nth-of-type(even){transform:rotate(.8deg)}
