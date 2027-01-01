@@ -5,8 +5,8 @@ def prendi():
     with lk:
         while Q and os.path.exists(f'{usc}/{Q[0][1]}.mp4'): Q.pop(0)
         if not Q: return None
-        s = Q[0][0]; b = []; i = 0
-        while i < len(Q) and len(b) < 5:
+        s = Q[0][0]; b = []; i = 0; tanti = max(1, min(5, len(Q) // 4)) # verso la fine gruppi piccoli, cosi' nessuno resta fermo
+        while i < len(Q) and len(b) < tanti:
             if Q[i][0] == s:
                 k = Q.pop(i)[1]
                 if not os.path.exists(f'{usc}/{k}.mp4'): b.append(k)
