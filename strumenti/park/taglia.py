@@ -1,10 +1,8 @@
-import json,re
-from PIL import Image
-D=json.load(open('dati.json')); t=Image.open('tutto.png'); W,H=t.size; x0,y0,x1,y1=t.getbbox(); box=(0,0,W,1000); w,h=box[2]-box[0],box[3]-box[1]; print(t.getbbox(),box,w,h)
-f=lambda p:[round((p[0]*W/100-box[0])/w*100,1),round((p[1]*H/100-box[1])/h*100,1)]
-o={'forma':[w,h],'punti':{k:f(p) for k,p in D['punti'].items()},'zone':{k:[f(p) for p in z] for k,z in D['zone'].items()}}
-json.dump(o,open('finale.json','w')); print({k:len(z) for k,z in o['zone'].items()},o['punti'])
-import os; os.makedirs('out',exist_ok=True)
-for k in ['tutto',*'VRBMF']:
-    i=Image.open(k+'.png').crop(box).resize((900,round(900*h/w)),Image.LANCZOS); i.save(f'out/park-{k}.webp',quality=80,method=6,alpha_quality=85); print(k,os.path.getsize(f'out/park-{k}.webp')//1000,'KB')
-r=Image.new('RGB',(w,h),(38,36,40)); c=t.crop(box); r.paste(c,(0,0),c); r.save('v.png')
+"""Dall'immagine intera e dalle maschere di park.py ricava img/park-*.webp: python taglia.py <uscita di park.py> <cartella img>"""
+import sys, os
+from PIL import Image, ImageEnhance, ImageFilter
+U, I = sys.argv[1:3]; t = Image.open(f'{U}/tutto.png').convert('RGB').resize((1080, 1000), Image.LANCZOS); t = ImageEnhance.Color(ImageEnhance.Brightness(t).enhance(1.07)).enhance(1.10)
+t.save(f'{I}/park-tutto.webp', quality=74, method=6)
+for k in 'VRBMF':
+    a = Image.open(f'{U}/m-{k}.png').getchannel('A').resize((1080, 1000)); c = t.convert('RGBA'); c.putalpha(a); c.save(f'{I}/park-{k}.webp', quality=74, method=6, alpha_quality=80)
+for k in ('tutto', *'VRBMF'): print(k, os.path.getsize(f'{I}/park-{k}.webp') // 1024, 'KB')
