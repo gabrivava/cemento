@@ -73,7 +73,7 @@ def main():
     sce, mov, usc, *K = a; os.makedirs(usc, exist_ok=True); sc, rad, mob = S.costruisci(sce, any(q['mani'] for k in K for q in json.load(open(os.path.join(mov, k + '.json')))['f'])); pos, fov = CAM[sce]; cam = camera(sc, pos); imposta(sc, sp); box = {k: rete(o) for k, o in mob.items()}
     sole = next(o for o in sc.objects if o.name == 'sole'); ds = -(sole.rotation_quaternion @ Vector((0, 0, 1))); tmp = os.path.join(usc, f'_{os.getpid()}'); os.makedirs(tmp, exist_ok=True)
     # fondale largo
-    cen = (-1, .1, 0) if sce == 'V' else (.1, .6, 0) if sce == 'r' else (0, .42, 0); largo = 1.46 if sce == 'F' else 1.5 if sce == 'M' else 1.7 if sce == 'r' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
+    cen = (-1, .1, 0) if sce == 'V' else (.1, .6, 0) if sce == 'r' else (.1, .42, 0) if sce == 'M' else (0, .42, 0); largo = 1.46 if sce == 'F' else 1.78 if sce == 'M' else 1.7 if sce == 'r' else 1.62; N = int(fuoco_px(largo, 2) and LATO / 2 / math.tan(fov * .82 / 2) * 2 * math.tan(largo / 2)); fd = os.path.join(usc, f'fondale-{sce}.png'); verso(cam, cen); Rb = rot(cam); fb = fuoco_px(largo, N)
     if not os.path.exists(fd) and os.path.exists(fd[:-3] + 'webp'): fd = fd[:-3] + 'webp' # gia' pronto, uguale per tutte le macchine
     if not os.path.exists(fd):
         for o in mob.values(): o.location = (0, -50, 0)
