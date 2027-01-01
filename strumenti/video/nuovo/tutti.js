@@ -1,5 +1,0 @@
-const M=require('./moto.js'),K=process.argv[2]?process.argv.slice(2):require('../vid/chiavi.js');let bad=0,N=0;const G={};
-for(const k of K){let f,dn=0,dw='';try{f=M.film(k,24,(n,g,e)=>{G.u=Math.max(...e)})}catch(e){console.log('!!',k,e.message.slice(0,90));bad++;continue}
- let nan=0,mx=[0],lg=[9],kn=[0],p;for(const [i,q] of f.f.entries()){for(const o of ['tav','tf','tr','fr','re','sf','sr','cf','cr','bu','of','or'])if(![...q[o].p,...q[o].q].every(isFinite))nan++;for(const n of ['fr','re']){const d=M.dentro(q[n],q,[q.tf,q.tr]);if(d>dn){dn=d;dw=n+i}if(p){const s=Math.hypot(...[0,1,2].map(c=>q[n].p[c]-p[n].p[c]));if(s>mx[0])mx=[s,n+i]}}for(const n of ['cf','cr'])if(p){const s=Math.hypot(...[0,1,2].map(c=>q[n].p[c]-p[n].p[c]));if(s>kn[0])kn=[s,n+i]}p=q}
- N++;if(nan||dn>.012||mx[0]>.24||kn[0]>.20||process.argv[2]){bad++;console.log(k,f.s,f.f.length,nan?'NAN'+nan:'','scarpa dentro mm',(dn*1000).toFixed(1),dw,'passo piede',mx[0].toFixed(3),mx[1],'ginocchio',kn[0].toFixed(3),kn[1])}}
-console.log('trick',N,'da guardare',bad);

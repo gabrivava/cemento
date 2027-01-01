@@ -1,3 +1,4 @@
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:62% 125%;font-display:swap;src:url(font/archivo.woff2) format('woff2')}@font-face{font-family:'Grenze Gotisch';font-weight:800;font-display:swap;src:url(font/grenze-gotisch.woff2) format('woff2')}
 :root{color-scheme:light;--k:#161412;--w:#fff;--F:#F2762B;--R:#6C97FF;--B:#FF7D93;--M:#35BE9B;--S:#F2BD2C;--V:#B98CFF;--osso:#E9E1CF;--gy:#d5d0c8;--cor:#f7f3ea;--bm:62px;--su:env(safe-area-inset-top,0px);--giu:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:#161517}
