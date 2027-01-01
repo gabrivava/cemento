@@ -971,8 +971,8 @@ function gigante() { // la tavola in grande, gia' dipinta: la prepara prima, cos
 }
 function skata(apre) { // restituisce quanto dura
   corsaM.forEach((a) => a.cancel()); corsaM = []; const k = $('.skateM', nav), g = $('.gomma', nav), m = $('#menu'), L = m.clientWidth, H = innerHeight; if (!k.animate || matchMedia('(prefers-reduced-motion:reduce)').matches || !gigante() && !k.fatta) return 0;
-  const lunga = L * 1.1, asse = lunga / RAP, w = asse * k.width / 514, giu = H + asse * .2, su = -asse * .8, T = (y, g_) => `translate(0,${y - H / 2}px) rotate(${g_}deg)`, dur = apre ? 820 : 640, giro = { duration: dur, fill: 'both', easing: apre ? 'cubic-bezier(.5,.05,.25,1)' : 'cubic-bezier(.45,.05,.35,1)' };
-  const tavola_ = [{ transform: T(giu, 84) }, { transform: T(su, 94) }], muro = [{ clipPath: `inset(${giu}px 0 0 0)` }, { clipPath: `inset(${su}px 0 0 0)` }]; if (!apre) { tavola_.reverse(); muro.reverse(); }
+  const lunga = L * 1.1, asse = lunga / RAP, w = asse * k.width / 514, giu = H + asse * .2, su = -asse * .8, T = (y) => `translate(0,${y - H / 2}px) rotate(90deg)`, dur = apre ? 1250 : 950, giro = { duration: dur, fill: 'both', easing: 'cubic-bezier(.45,.05,.4,1)' };
+  const tavola_ = [{ transform: T(giu) }, { transform: T(su) }], muro = [{ clipPath: `inset(${giu}px 0 0 0)` }, { clipPath: `inset(${su}px 0 0 0)` }]; if (!apre) { tavola_.reverse(); muro.reverse(); }
   k.style.width = w + 'px'; k.style.margin = `${-lunga / 2}px 0 0 ${-w / 2}px`; k.hidden = false;
   corsaM = [k.animate(tavola_, giro), m.animate(muro, giro), g.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${apre ? -360 : 360}deg)` }], giro)];
   corsaM[0].onfinish = () => { k.hidden = true; corsaM.forEach((a) => a.cancel()); corsaM = []; }; return dur;
