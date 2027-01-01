@@ -2,7 +2,7 @@
 
 Prima si chiamava Cemento: nel codice restano con quel nome la cartella, le chiavi salvate sui telefoni e la cache, che non vanno rinominate o si perdono i progressi.
 
-App per imparare i trick di skate: albero dei trick, combo, sticker, sessioni, dado e S.K.A.T.E.
+App per tracciare i propri trick e skatare con la crew: albero dei trick con i filmati, combo, sticker e tavola, sessioni, dado e S.K.A.T.E., sfide, obiettivi, la sfida dell'anno con la penitenza, spot e crew vicine.
 
 Sono solo file statici, senza niente da compilare. Per vederla in locale: `python3 -m http.server`, poi apri `http://localhost:8000`.
 
