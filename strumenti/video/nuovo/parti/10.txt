@@ -1,0 +1,8 @@
+F n-bs360
+F n-fs360
+F n-bigspin
+F n-hard
+V v-invert-fakie
+V v-kick-blunt-kick
+V v-lien-tail
+V v-fastplant-disaster

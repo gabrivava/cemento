@@ -1,0 +1,1 @@
+const fs=require('fs'),M=require('./moto.js'),r=(k,v)=>typeof v==='number'?+v.toFixed(5):v;for(const k of process.argv.slice(2)){const f=M.film(k,30),c=M.ripresa(f.f,f.s,30);f.cam={T:c.T,Z:c.Z};fs.writeFileSync('mov/'+k+'.json',JSON.stringify(f,r));if(!f.f.every(q=>Object.values(q).every(o=>!o||!o.q||[...o.p,...o.q].every(isFinite))))console.log('NUMERI ROTTI',k)}
