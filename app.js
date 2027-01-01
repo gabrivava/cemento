@@ -963,21 +963,18 @@ function ruotaMenu() { // il tasto: si aggiorna senza rifarlo, così l'animazion
   const b = $('.ruotaM', nav); b.setAttribute('aria-expanded', menuSu); b.setAttribute('aria-label', menuSu ? 'Chiudi il menu' : 'Apri il menu'); $('.scrM', b).textContent = menuSu ? 'Chiudi' : 'Menu'; $('.punto', b).hidden = menuSu || !Object.values(novita).some((f) => f());
   clearTimeout(prontaM); if (!menuSu) prontaM = setTimeout(gigante, 700);
 }
-// la rotella del tasto cresce e diventa la tavola del garage, quella di chi usa l'app: copre lo schermo, poi corre via e sotto c'e' il menu. Chiudendo fa il contrario e torna rotella
+// la tavola del garage, intera e di traverso, sale dal basso e scopre il muro col menu; chiudendo scende e lo ricopre. Il bordo del muro sta sempre sotto la tavola
 let corsaM = [];
 function gigante() { // la tavola in grande, gia' dipinta: la prepara prima, cosi' al tocco parte subito
   const t = attuale(), k = $('.skateM', nav); if (!k || immagini(t).some((f) => !(f in pronta))) { Promise.allSettled(immagini(t).map(carica)).then((e) => { if (k && !e.some((q) => q.status === 'rejected')) gigante(); }); return false; }
   const d = dipinta(t, 514, 'tutto'); if (k.fatta !== d) { k.width = d.width; k.height = d.height; k.getContext('2d').drawImage(d, 0, 0); k.fatta = d; } return true;
 }
 function skata(apre) { // restituisce quanto dura
-  corsaM.forEach((a) => a.cancel()); corsaM = []; const k = $('.skateM', nav), g = $('.gomma', nav), m = $('#menu'), r = g.getBoundingClientRect(), L = m.clientWidth, H = innerHeight; if (!k.animate || matchMedia('(prefers-reduced-motion:reduce)').matches || !gigante() && !k.fatta) return 0;
-  const asse = Math.max(L * 1.06, H / (RAP - 1.05)), w = asse * k.width / 514, alta = asse * RAP, x0 = r.left + r.width / 2 - innerWidth / 2, y0 = r.top + r.height / 2 - H / 2, T = (x, y, g_, s) => `translate(${x}px,${y}px) rotate(${g_}deg) scale(${s})`, dur = apre ? 620 : 520, giro = { duration: dur, fill: 'both' };
-  const tappe = [[T(x0, y0, -75, r.width / w), 0, 'cubic-bezier(.3,.1,.4,1)'], [T(x0 * .25, y0 * .2, -12, .78), .25, 'ease-out'], [T(0, 0, 0, 1), .4, 'linear'], [T(0, -H * .02, 0, 1), .48, 'cubic-bezier(.5,0,.85,.75)'], [T(0, -(H + alta) / 2 - 20, 0, 1), 1, 'linear']];
-  const su = tappe.map(([transform, offset, easing]) => ({ transform, offset, easing })), giu = [[tappe[4][0], 0, 'cubic-bezier(.15,.25,.5,1)'], [tappe[3][0], .52, 'linear'], [tappe[2][0], .6, 'ease-in'], [tappe[1][0], .75, 'cubic-bezier(.6,0,.7,.9)'], [tappe[0][0], 1, 'linear']].map(([transform, offset, easing]) => ({ transform, offset, easing }));
-  const passa = (prima, dopo, q) => [{ ...prima, offset: 0 }, { ...prima, offset: q }, { ...dopo, offset: q }, { ...dopo, offset: 1 }], no = { visibility: 'hidden' }, si = { visibility: 'visible' };
-  k.style.width = w + 'px'; k.style.margin = `${-alta / 2}px 0 0 ${-w / 2}px`; k.hidden = false;
-  corsaM = [k.animate(apre ? su : giu, giro), m.animate(apre ? passa(no, si, .44) : passa(si, no, .56), giro), k.animate(apre ? [{ opacity: 0, offset: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: 1 }] : [{ opacity: 1, offset: 0 }, { opacity: 1, offset: .9 }, { opacity: 0, offset: 1 }], giro),
-    g.animate(apre ? [{ transform: 'rotate(0deg) scale(1)', offset: 0, easing: 'ease-in' }, { transform: 'rotate(-240deg) scale(1.5)', offset: .16 }, { transform: 'rotate(-240deg) scale(1)', offset: .17 }, { transform: 'rotate(-240deg) scale(1)', offset: .5, easing: 'cubic-bezier(.1,.6,.3,1)' }, { transform: 'rotate(-720deg) scale(1)', offset: 1 }] : [{ transform: 'rotate(0deg) scale(1)', offset: 0 }, { transform: 'rotate(360deg) scale(1)', offset: .84 }, { transform: 'rotate(420deg) scale(1.35)', offset: .93 }, { transform: 'rotate(360deg) scale(1)', offset: 1 }], giro)];
+  corsaM.forEach((a) => a.cancel()); corsaM = []; const k = $('.skateM', nav), g = $('.gomma', nav), m = $('#menu'), L = m.clientWidth, H = innerHeight; if (!k.animate || matchMedia('(prefers-reduced-motion:reduce)').matches || !gigante() && !k.fatta) return 0;
+  const lunga = L * 1.1, asse = lunga / RAP, w = asse * k.width / 514, giu = H + asse * .2, su = -asse * .8, T = (y, g_) => `translate(0,${y - H / 2}px) rotate(${g_}deg)`, dur = apre ? 820 : 640, giro = { duration: dur, fill: 'both', easing: apre ? 'cubic-bezier(.5,.05,.25,1)' : 'cubic-bezier(.45,.05,.35,1)' };
+  const tavola_ = [{ transform: T(giu, 84) }, { transform: T(su, 94) }], muro = [{ clipPath: `inset(${giu}px 0 0 0)` }, { clipPath: `inset(${su}px 0 0 0)` }]; if (!apre) { tavola_.reverse(); muro.reverse(); }
+  k.style.width = w + 'px'; k.style.margin = `${-lunga / 2}px 0 0 ${-w / 2}px`; k.hidden = false;
+  corsaM = [k.animate(tavola_, giro), m.animate(muro, giro), g.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${apre ? -360 : 360}deg)` }], giro)];
   corsaM[0].onfinish = () => { k.hidden = true; corsaM.forEach((a) => a.cancel()); corsaM = []; }; return dur;
 }
 // le scritte si scaricano quando l'app e' gia' ferma, cosi' al primo tocco ci sono
