@@ -392,3 +392,8 @@ html:not([data-muro=grip]) :is(.avvertenza,.motto,.legenda){background:radial-gr
 .buio{background:linear-gradient(rgba(10,8,14,.97) 62px,rgba(10,8,14,.72) 120px)}.voceM.qui .punto{display:none}@media(max-width:350px){.voceM .nastro{right:4px;padding:2px 6px;font-size:11px}}
 /* "Chiuso" nella scheda del trick: arancione pieno, prima era scuro su scuro */
 .stadi [data-a=spunta],.stadi [data-a=spunta][aria-pressed=false]{color:#161412;border-image-source:url(img/strappo-a.webp);background:linear-gradient(#ef752b,#ef752b) padding-box}
+/* ogni scelta accesa e' carta chiara con la scritta scura: qui mancavano questi */
+:is(.lentoG,.scel,.chiCe button,.scelte button)[aria-pressed=true],:is(.chiCe,.scelte) button[aria-current]{color:#161412;border-image-source:url(img/strappo-b.webp);background:linear-gradient(#efebe2,#efebe2) padding-box}
+.linea .fatto{color:#35BE9B}
+html:not([data-muro]) #app{color:#fff;background:#161517 url(img/grip.webp) 0 0/256px!important}.numG.nulla i{color:#d5d0c8}
+#premio .b:not(.c),#premio.cart .b:not(.c){background:url(img/p-arancio.webp) 50%/109% 134% no-repeat;color:#161412}#premio:not(.cart) .b:not(.c){background-image:url(img/p-giallo.webp)}
