@@ -956,38 +956,20 @@ const VOCI = { home: ['#B98CFF', ''], albero: ['#F2762B', 'kickflip'], combo: ['
 const novita = { crew: () => O.duelli.some((d) => d.stato === 'attesa' && !d.mia && !esito(d)) || O.insegna.some((q) => !q.mia && q.st === 'attesa' && chi(q.con)) || guidoIo() && O.ingressi.length > 0, spot: () => O.u && ritrovi().some((q) => q.da !== O.u.id && !q.chi.includes(O.u.id)) };
 let qui_ = 'home', menuSu = false, menuT = 0;
 const RUOTA = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F2762B" stroke="#161412" stroke-width="4"/><path d="M32 7A25 25 0 0 1 54 20M32 57A25 25 0 0 1 10 44" fill="none" stroke="#161412" stroke-width="3" stroke-linecap="round" opacity=".45"/><circle cx="32" cy="32" r="15" fill="#f7f3ea" stroke="#161412" stroke-width="4"/><g fill="#161412"><circle cx="32" cy="32" r="4.500"/><circle cx="32" cy="22.500" r="2.200"/><circle cx="40.200" cy="27.200" r="2.200"/><circle cx="40.200" cy="36.800" r="2.200"/><circle cx="32" cy="41.500" r="2.200"/><circle cx="23.800" cy="36.800" r="2.200"/><circle cx="23.800" cy="27.200" r="2.200"/></g></svg>';
-let prontaM = 0;
 function ruotaMenu() { // il tasto: si aggiorna senza rifarlo, così l'animazione non riparte
-  if (!$('.ruotaM', nav)) nav.innerHTML = `<div class="tendina" id="menu" hidden></div><div class="barraM"><a class="svelto"></a><button class="ruotaM" data-a="menu" aria-controls="menu"><b class="punto"></b><span class="scrM"></span><span class="gomma">${RUOTA}</span></button></div><canvas class="skateM" aria-hidden="true" hidden></canvas>`;
+  if (!$('.ruotaM', nav)) nav.innerHTML = `<div class="tendina" id="menu" hidden></div><div class="barraM"><a class="svelto"></a><button class="ruotaM" data-a="menu" aria-controls="menu"><b class="punto"></b><span class="scrM"></span><span class="gomma">${RUOTA}</span></button></div>`;
   const inS_ = ora === 'sessione', z = $('.svelto', nav); z.href = inS_ ? '#albero' : '#sessione'; z.innerHTML = `${th(inS_ ? 'kick' : 'roll', 40)}<span>${inS_ ? 'Albero dei trick' : S.ses ? 'Sessione aperta' : 'Sto skatando'}</span>`;
   const b = $('.ruotaM', nav); b.setAttribute('aria-expanded', menuSu); b.setAttribute('aria-label', menuSu ? 'Chiudi il menu' : 'Apri il menu'); $('.scrM', b).textContent = menuSu ? 'Chiudi' : 'Menu'; $('.punto', b).hidden = menuSu || !Object.values(novita).some((f) => f());
-  clearTimeout(prontaM); if (!menuSu) prontaM = setTimeout(gigante, 700);
 }
-// la tavola del garage, intera e di traverso, sale dal basso e scopre il muro col menu; chiudendo scende e lo ricopre. Il bordo del muro sta sempre sotto la tavola
-let corsaM = [];
-function gigante() { // la tavola in grande, gia' dipinta: la prepara prima, cosi' al tocco parte subito
-  const t = attuale(), k = $('.skateM', nav); if (!k || immagini(t).some((f) => !(f in pronta))) { Promise.allSettled(immagini(t).map(carica)).then((e) => { if (k && !e.some((q) => q.status === 'rejected')) gigante(); }); return false; }
-  const d = dipinta(t, 514, 'tutto'); if (k.fatta !== d) { k.width = d.width; k.height = d.height; k.getContext('2d').drawImage(d, 0, 0); k.fatta = d; } return true;
-}
-function skata(apre) { // restituisce quanto dura
-  corsaM.forEach((a) => a.cancel()); corsaM = []; const k = $('.skateM', nav), g = $('.gomma', nav), m = $('#menu'), L = m.clientWidth, H = innerHeight; if (!k.animate || matchMedia('(prefers-reduced-motion:reduce)').matches || !gigante() && !k.fatta) return 0;
-  const lunga = L * 1.1, asse = lunga / RAP, w = asse * k.width / 514, giu = H + asse * .2, su = -asse * .8, T = (y) => `translate(0,${y - H / 2}px) rotate(90deg)`, dur = apre ? 1250 : 950, giro = { duration: dur, fill: 'both', easing: 'cubic-bezier(.45,.05,.4,1)' };
-  const tavola_ = [{ transform: T(giu) }, { transform: T(su) }], muro = [{ clipPath: `inset(${giu}px 0 0 0)` }, { clipPath: `inset(${su}px 0 0 0)` }]; if (!apre) { tavola_.reverse(); muro.reverse(); }
-  k.style.width = w + 'px'; k.style.margin = `${-lunga / 2}px 0 0 ${-w / 2}px`; k.hidden = false;
-  corsaM = [k.animate(tavola_, giro), m.animate(muro, giro), g.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${apre ? -360 : 360}deg)` }], giro)];
-  corsaM[0].onfinish = () => { k.hidden = true; corsaM.forEach((a) => a.cancel()); corsaM = []; }; return dur;
-}
-// le scritte si scaricano quando l'app e' gia' ferma, cosi' al primo tocco ci sono
-setTimeout(() => (window.requestIdleCallback || setTimeout)(() => [...(/notte|grip/.test(muroOra()) ? ['m-muro', 'm-rilievo'] : ['f-' + muroOra(), 'r-' + muroOra()]), 'm-strada', 'm-home', 'm-trick', ...NAV.slice(2).map(([h]) => 'm-' + h)].forEach((n) => { new Image().src = `img/${n}.webp`; })), 2500);
 function apriMenu() {
   const m = $('#menu'), x = conti(), n = tele.length; clearTimeout(menuT); menuSu = true;
-  m.innerHTML = `<button class="muroM" data-a="menu" tabindex="-1" aria-label="Chiudi il menu"></button><div class="corsia"><a class="testaM" href="#profilo"><span><strong>${esc(S.nome || 'Skate Crew')}</strong>, livello ${x.lv}</span><b>Profilo</b></a>${NAV.map(([h, t], i) => `<a class="voceM ${i % 2 ? 'dx' : ''} v-${h}" href="#${h}" aria-label="${t}${h === qui_ ? ', sei qui' : ''}${novita[h]?.() ? ', c’è una novità' : ''}" style="--c:${VOCI[h][0]};--i:${i};--g:${[-5, 3, -3, 4, -4, 3, -4][i]}deg" ${h === qui_ ? 'aria-current="page"' : ''}><span class="getto"><img src="img/m-${h === 'albero' ? 'trick' : h}.webp" alt=""></span>${h === qui_ ? '<span class="nastro">Sei qui</span>' : novita[h]?.() ? '<b class="punto"></b>' : ''}<span class="adesM" aria-hidden="true">${VOCI[h][1] ? sk(VOCI[h][1], 84) : '<img class="logoM" src="img/logo-192.png" alt="" width="68" height="68">'}</span></a>`).join('')}</div><i class="rilievoM"></i>`;
-  m.hidden = false; m.className = 'tendina entra'; app.inert = true; document.documentElement.classList.add('fermo_'); nav.classList.add('su'); pitture(); ruotaMenu(); navigator.vibrate?.(12); skata(true);
-  menuT = setTimeout(() => { m.classList.remove('entra'); tele.length = Math.min(tele.length, n); }, 950);
+  m.innerHTML = `<button class="buio" data-a="menu" tabindex="-1" aria-label="Chiudi il menu"></button><div class="corsia"><a class="testaM" href="#profilo"><strong class="go">${esc(S.nome || 'Skate Crew')}</strong><span>Livello ${x.lv}, profilo e impostazioni</span></a>${NAV.map(([h, t], i) => `<a class="voceM ${h === qui_ ? 'qui' : ''}" href="#${h}" style="--c:${VOCI[h][0]};--i:${i}" ${h === qui_ ? 'aria-current="page"' : ''}><span class="fondoM"><i class="spra"></i></span>${VOCI[h][1] ? sk(VOCI[h][1], 62) : '<img class="logoM" src="img/logo-192.png" alt="" width="54" height="54">'}<strong class="go">${t}</strong>${novita[h]?.() ? '<b class="punto"></b>' : ''}${h === qui_ ? '<span class="nastro">Sei qui</span>' : ''}</a>`).join('')}<div class="passaM" aria-hidden="true">${tavola(66, false)}</div></div>`;
+  m.hidden = false; m.className = 'tendina entra'; app.inert = true; document.documentElement.classList.add('fermo_'); nav.classList.add('su'); pitture(); ruotaMenu(); navigator.vibrate?.(12);
+  menuT = setTimeout(() => { m.classList.remove('entra'); $('.passaM', m)?.remove(); tele.length = Math.min(tele.length, n); }, 1150);
 }
 function chiudiMenu(subito) {
-  if (!menuSu) return; const m = $('#menu'); clearTimeout(menuT); menuSu = false; app.inert = false; document.documentElement.classList.remove('fermo_'); nav.classList.remove('su'); m.className = 'tendina esce'; ruotaMenu(); const quanto = skata(false);
-  menuT = setTimeout(() => { m.hidden = true; m.innerHTML = ''; }, quanto); if (!subito) $('.ruotaM', nav).focus({ preventScroll: true });
+  if (!menuSu) return; const m = $('#menu'); clearTimeout(menuT); menuSu = false; app.inert = false; document.documentElement.classList.remove('fermo_'); nav.classList.remove('su'); m.className = 'tendina esce'; ruotaMenu();
+  menuT = setTimeout(() => { m.hidden = true; m.innerHTML = ''; }, 240); if (!subito) $('.ruotaM', nav).focus({ preventScroll: true });
 }
 nav.addEventListener('click', (e) => { if (e.target.closest('a')) chiudiMenu(true); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuSu) chiudiMenu(); });
