@@ -1224,9 +1224,21 @@ let larg = innerWidth; addEventListener('resize', () => { if (innerWidth !== lar
 const LEGGE = { sb: null }; const VERDE = '#6C97FF #FF7D93 #35BE9B #F2BD2C #B78BFF #C9C2B4 #4FD0E0 #FF9F6B #9BE07A #F29BE0'.split(' ');
 const etichetta = () => { try { return JSON.parse(localStorage.getItem(CH + '-online')) || null; } catch { return null; } }, segnaOnline = () => { try { localStorage.setItem(CH + '-online', JSON.stringify({ id: O.u.id, u: S.u })); } catch { /* niente */ } };
 const inCasa = () => { try { localStorage.setItem(CH, JSON.stringify(S)); } catch { /* niente */ } };
-function libreria() { return LEGGE.sb ||= new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'supabase.js'; t.onload = () => { O.sb = supabase.createClient(ONLINE.url, ONLINE.chiave, { auth: { storageKey: CH + '-accesso', detectSessionInUrl: false } }); ok(O.sb); }; t.onerror = () => { LEGGE.sb = null; no(new Error('rete')); }; document.head.append(t); }); }
+// L'accesso sta in tre posti: a mente, in localStorage e in una piccola IndexedDB. Su certi iPhone (memoria piena) localStorage accetta la scrittura e un attimo dopo la dimentica: senza le copie si entrava e si usciva subito.
+const CASSA = (() => {
+  let base; const mente = new Map(), db = () => base ||= new Promise((ok, no) => { const r = indexedDB.open('cemento-accesso', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('db')); }).catch((e) => { base = null; throw e; });
+  const fai = async (modo, f) => { try { const d = await db(); return await new Promise((ok) => { const t = d.transaction('a', modo), r = f(t.objectStore('a')); t.oncomplete = () => ok(r.result ?? null); t.onerror = t.onabort = () => ok(null); }); } catch { return null; } }, presto = (p) => Promise.race([p, new Promise((ok) => { setTimeout(ok, 1500, null); })]);
+  const locale = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, fine = (v) => { try { return +JSON.parse(v).expires_at || 0; } catch { return 0; } };
+  addEventListener('storage', (e) => { if (e.key && e.newValue === null && mente.has(e.key)) { mente.delete(e.key); } }); // uscita da un'altra scheda
+  return {
+    async getItem(k) { const a = mente.get(k) ?? null, b = locale(k); if (a || b) return !a ? b : !b ? a : fine(b) > fine(a) ? b : a; const c = await presto(fai('readonly', (q) => q.get(k))); if (c) mente.set(k, c); return c; },
+    async setItem(k, v) { mente.set(k, v); try { localStorage.setItem(k, v); } catch { /* piena: restano le altre due */ } await presto(fai('readwrite', (q) => q.put(v, k))); },
+    async removeItem(k) { mente.delete(k); try { localStorage.removeItem(k); } catch { /* niente */ } await presto(fai('readwrite', (q) => q.delete(k))); },
+  };
+})();
+function libreria() { return LEGGE.sb ||= new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'supabase.js'; t.onload = () => { O.sb = supabase.createClient(ONLINE.url, ONLINE.chiave, { auth: { storage: CASSA, storageKey: CH + '-accesso', detectSessionInUrl: false } }); ok(O.sb); }; t.onerror = () => { LEGGE.sb = null; no(new Error('rete')); }; document.head.append(t); }); }
 async function avvia() { // all'apertura: se c'è già un accesso, riprende da lì
-  if (!SITO) return; let c; try { c = localStorage.getItem(CH + '-accesso'); } catch { /* niente */ } if (!c) return;
+  if (!SITO || !await CASSA.getItem(CH + '-accesso')) return;
   try { const sb = await libreria(), { data: { session } } = await sb.auth.getSession(); if (session) await dentro(session.user); } catch { O.stato = 'Senza rete: salvo sul telefono'; }
 }
 async function dentro(u) { if (PROVA) return; O.u = { id: u.id, email: u.email, meta: u.user_metadata || {} }; await allinea(); sonoQui(); await ruolo(); await caricaCrew(); sel = null; vai(); }
