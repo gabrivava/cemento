@@ -23,6 +23,10 @@ def solco(cx, cy, g, lung, sp, curva):
 def scheggia(cx, cy, r, g, s=1.7):
     a = np.deg2rad(g); dx, dy = xx - cx, yy - cy; u = (dx * np.cos(a) + dy * np.sin(a)) / s; v = -dx * np.sin(a) + dy * np.cos(a); return np.clip(r - np.hypot(u, v) + (pesca(FINE, u * s, v, R.random(2) * 2000) - .5) * r * 1.3 + .5, 0, 1)
 storto = lambda a=11, b=34: float(R.choice([-1, 1], p=[.38, .62]) * R.uniform(a, b)) # la tavola non scivola mai dritta: sempre un angolo suo
+def appoggio(cy, mezza, g, o):
+    """il punto dove la tavola appoggia sempre: tratti fitti quasi dritti, tutti li', che col tempo si uniscono. Quattro gradi"""
+    a = np.deg2rad(g); dx, dy = xx - L / 2, yy - cy; u = dx * np.cos(a) + dy * np.sin(a); v = -dx * np.sin(a) + dy * np.cos(a) + 5 * np.sin(xx / 120 + o); t = pesca(TRATTI, u * .55, v, (o * 311, o * 97)) * .74 + pesca(CHIAZZE, u * .6, v, (o * 53, o * 401)) * .26; lato = .1 * (np.abs(xx / L - .5) * 2) ** 3 # i bordi toccano di piu'
+    return [li(t + lato + f * np.exp(-(v / (mezza * l)) ** 2) - .2 * (np.abs(v) > mezza * l * 2.1), .93, .99) for f, l in ((.17, .62), (.3, .8), (.42, .95), (.56, 1.08))]
 def sparsi(n, a, b): # altezze ben separate, in ordine mescolato
     p = np.linspace(a, b, n) + R.uniform(-.32, .32, n) * (b - a) / n; R.shuffle(p); return p
 def zona(a, b, quanti, punta):
@@ -42,10 +46,11 @@ def zona(a, b, quanti, punta):
         d = (yy if punta < 0 else A - yy) + 46 * (np.abs(xx / L - .5) * 2) ** 2 * -1; base = pesca(CHIAZZE, xx * np.cos(.35) + yy * np.sin(.35), -xx * np.sin(.35) + yy * np.cos(.35), (300, 900)) * .55 + pesca(TRATTI, xx * np.cos(.45) + yy * np.sin(.45), -xx * np.sin(.45) + yy * np.cos(.45), (90, 40)) * .45
         for k, lim in enumerate((6, 40, 105, 185)): f[k] = np.maximum(f[k], li(base + (lim - d) / 190, .62, .68))
     w = li(yy, a - 75, a - 30) * (1 - li(yy, b + 30, b + 75)) if not punta else ((1 - li(yy, b + 10, b + 55)) if punta < 0 else li(yy, a - 55, a - 10)); return [x * w for x in f], [x * w for x in fili]
+APPOGGI = [np.max(k, 0) for k in zip(appoggio(205, 62, 2.5, 3), appoggio(962, 118, -2, 7), appoggio(1738, 62, -3, 11))]
 Z = [zona(40, 318, (2, 2, 3, 3), -1), zona(470, 1472, (4, 6, 8, 13), 0), zona(1624, 1902, (2, 2, 3, 3), 1)]
 vena = rumore(.9, 60)[:A, :L] * .6 + rumore(7, 240)[:A, :L] * .4; sporco = pesca(CHIAZZE, yy, xx, (77, 501))
 for k in range(4):
-    m = np.max([z[0][k] for z in Z], 0); fi = np.max([z[1][k] for z in Z], 0); m = cv2.GaussianBlur(m, (0, 0), .6)
+    m = np.maximum(np.max([z[0][k] for z in Z], 0), APPOGGI[k]); fi = np.max([z[1][k] for z in Z], 0); m = cv2.GaussianBlur(m, (0, 0), .6)
     rgb = np.array([205, 168, 120], np.float32) * (.93 + .13 * vena)[..., None]; rgb *= (1 - .2 * li(sporco, .45, 1) * (k + 1) / 4)[..., None]
     # la vernice ha uno spessore: in alto fa ombra sul legno, in basso prende luce
     ombra = np.clip(m - np.roll(cv2.GaussianBlur(m, (0, 0), 1), 2, 0), 0, 1); luce = np.clip(m - np.roll(cv2.GaussianBlur(m, (0, 0), 1), -2, 0), 0, 1); rgb = rgb * (1 - .36 * ombra)[..., None] + 22 * luce[..., None]

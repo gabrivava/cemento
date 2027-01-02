@@ -286,7 +286,7 @@ const imm = {}, pronta = {};
 const carica = (f) => imm[f] ||= new Promise((ok, no) => { const i = new Image(), via = () => { delete imm[f]; no(new Error(f)); }; i.onload = () => { pronta[f] = i; ok(i); }; i.onerror = via; if (f.startsWith('font:')) { const c = CARATTERI[f.slice(5)], fine = () => { pronta[f] = true; ok(true); }; if (document.fonts?.load) document.fonts.load(`${c[1]} 100px ${c[2]}`).then(fine, via); else fine(); } else if (f.startsWith('foto:')) conV('readonly', (s) => s.get(+f.slice(5)), 'f').then((v) => { if (v) i.src = URL.createObjectURL(v.b); else { pronta[f] = null; ok(null); } }).catch(via); else i.src = 'img/' + f; });
 function immagini(t) {
   const l = ['tavola.webp', 'sheet.webp', ...((t.tav || []).some((s) => diBadge(s.k)) ? ['th.webp'] : [])], u = t.u || {}; if (t.graf || t.scritta || t.foto) l.push('ombra.webp'); if (t.graf) l.push(`g-${GRAFICHE[t.graf][1]}.webp`); if (t.foto) l.push('foto:' + t.foto); if (t.scritta) l.push('font:' + t.fontS);
-  for (const z of SLIDE) if (u[z]) l.push(`segni-${u[z]}.webp`, `segni-${Math.min(2, u[z])}.webp`);
+  for (const z of SLIDE) if (u[z]) l.push(`segni-${u[z]}.webp`, `segni-${Math.min(1, u[z])}.webp`);
   if (t.ruote) { l.push('ferro.webp', `ruota-${u.ruote || 0}.webp`); if (u.ruote) l.push(`sporco-${u.ruote}.webp`); if (t.truck) l.push('vern-b.webp', 'vern-c.webp'); for (const z of ASSI) if (u[z]) l.push(`${t.truck ? 'scort' : 'grind'}-${u[z]}.webp`); }
   return [...new Set(l)];
 }
@@ -326,7 +326,7 @@ function strati(y, t, bw, parte) { // y ha l'origine nell'angolo della tavola
   }
   if (parte === 'tutto' && t.tav.length) { const [c, v] = tela0(bw, bh); t.tav.forEach((s) => { if (diBadge(s.k)) { const f = pronta['th.webp'], z = s.z * bw; if (!f) return; v.save(); v.translate(s.x * bw, s.y * bw); v.rotate(s.g * Math.PI / 180); const q = f.width / 8; fila(s.k, z).forEach(([i, e, dx]) => v.drawImage(f, i % 8 * q, (i >> 3) * q, q, q, dx - e / 2, -e / 2, e, e)); v.restore(); return; } const i = FOGLIO.indexOf(s.k), z = s.z * bw, f = pronta['sheet.webp']; if (!f) return; v.save(); v.translate(s.x * bw, s.y * bw); v.rotate(s.g * Math.PI / 180); v.drawImage(f, i % 6 * 320, Math.floor(i / 6) * 320, 320, 320, -z / 2, -z / 2, z, z); v.restore(); }); const tv = pronta['tavola.webp']; if (tv) { v.globalCompositeOperation = 'destination-in'; v.drawImage(tv, 0, 0, bw, bh); } y.drawImage(c, 0, 0); } // quello che esce dal bordo è tagliato
   if (parte !== 'sotto') {
-    if (parte === 'sopra' || t.tav.length) SLIDE.forEach((z) => zona(z, `segni-${Math.min(2, u[z])}.webp`, 0, bw)); // sugli sticker solo graffi, così si riconoscono sempre
+    if (parte === 'sopra' || t.tav.length) SLIDE.forEach((z) => zona(z, `segni-${Math.min(1, u[z])}.webp`, 0, bw)); // sugli sticker solo i graffi del primo grado, così si riconoscono sempre
     if (t.ruote) {
       met(pronta['ferro.webp'], -mt, lw); if (t.truck) { const [, , a, b] = TRUCK[t.truck]; met(tinto('vern-b.webp', a, lw, bh), -mt, lw); met(tinto('vern-c.webp', b || a, lw, bh), -mt, lw); }
       ASSI.forEach((z) => zona(z, `${t.truck ? 'scort' : 'grind'}-${u[z]}.webp`, -mt, lw)); met(tinto(`ruota-${u.ruote || 0}.webp`, RUOTE[t.ruote][2], lw, bh), -mt, lw); if (u.ruote) met(pronta[`sporco-${u.ruote}.webp`], -mt, lw);
